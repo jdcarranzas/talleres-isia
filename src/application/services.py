@@ -7,13 +7,25 @@ primarios (REST, CLI y, a futuro, MCP). Solo depende de ``src.domain`` y del pue
 
 from __future__ import annotations
 
+import sys
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable, List, Optional, Tuple
 
-from src.application.ports import IncidentRepositoryPort
-from src.domain.models import VALID_STATUSES, Incident, SLAEvaluation, TriageResult
+from src.application.ports import (
+    DuplicateDetectorPort,
+    IncidentRepositoryPort,
+    IncidentSemanticSearchPort,
+    TriageClassifierPort,
+)
+from src.domain.models import (
+    VALID_STATUSES,
+    Incident,
+    SLAEvaluation,
+    SimilarIncidentMatch,
+    TriageResult,
+)
 from src.domain.sla_calculator import BUSINESS_TZ, evaluate_sla_status, normalize_timestamp
 from src.domain.triage_rules import classify_incident_report
 
@@ -72,9 +84,21 @@ class IncidentService:
         self,
         repository: Optional[IncidentRepositoryPort] = None,
         clock: Callable[[], datetime] = _now,
+        semantic_store: Optional[IncidentSemanticSearchPort] = None,
+        duplicate_detector: Optional[DuplicateDetectorPort] = None,
+        triage_classifier: Optional[TriageClassifierPort] = None,
     ) -> None:
         self._repository = repository
         self._clock = clock
+        self._semantic_store = semantic_store
+        self._duplicate_detector = duplicate_detector
+        self._triage_classifier = triage_classifier
+
+    def _classify(self, incident_id: str, raw_text: str) -> TriageResult:
+        """Clasifica con el puerto configurado; sin él, motor de reglas (``strategy='heuristic'``)."""
+        if self._triage_classifier is None:
+            return classify_incident_report(incident_id, raw_text)
+        return self._triage_classifier.classify(incident_id, raw_text)
 
     @property
     def repository(self) -> IncidentRepositoryPort:
@@ -85,7 +109,7 @@ class IncidentService:
     # --- Hito 001 --------------------------------------------------------------
     def triage_incident(self, incident_id: str, raw_text: str) -> TriageResult:
         """Clasifica un reporte sin persistirlo (operación stateless)."""
-        return classify_incident_report(
+        return self._classify(
             _require_text(incident_id, "incident_id"), _require_text(raw_text, "raw_text")
         )
 
@@ -142,7 +166,7 @@ class IncidentService:
         if status not in VALID_STATUSES:
             raise ValidationError(f"Estado no válido: {status}. Válidos: {sorted(VALID_STATUSES)}")
 
-        triage = classify_incident_report(new_id, clean_text)
+        triage = self._classify(new_id, clean_text)
         moment = normalize_timestamp(created_at) if created_at else self._clock()
         incident = Incident(
             incident_id=new_id,
@@ -155,16 +179,65 @@ class IncidentService:
             recommended_team=triage.recommended_team,
             duplicate_group_key=triage.duplicate_group_key,
         )
-        duplicates = self.repository.find_open_duplicates(
-            triage.duplicate_group_key, exclude_incident_id=new_id
-        )
+        if self._duplicate_detector is not None:
+            detection = self._duplicate_detector.detect_open_duplicates(
+                new_id, clean_title, clean_text, triage.duplicate_group_key
+            )
+            is_duplicate = detection.is_duplicate
+            duplicate_ids = tuple(detection.duplicate_of)
+        else:
+            duplicates = self.repository.find_open_duplicates(
+                triage.duplicate_group_key, exclude_incident_id=new_id
+            )
+            duplicate_ids = tuple(d.incident_id for d in duplicates)
+            is_duplicate = bool(duplicate_ids)
         self.repository.save_incident(incident)
-        duplicate_ids = tuple(d.incident_id for d in duplicates)
+        self._index_incident_safely(incident, clean_text)
         return IncidentRegistration(
             incident=incident,
             triage=triage,
-            is_duplicate=bool(duplicate_ids),
+            is_duplicate=is_duplicate,
             duplicate_of=duplicate_ids,
+        )
+
+    def _index_incident_safely(self, incident: Incident, raw_text: str) -> None:
+        if self._semantic_store is None:
+            return
+        try:
+            self._semantic_store.index_incident(
+                incident.incident_id,
+                incident.title,
+                raw_text,
+                incident.component,
+                incident.status,
+            )
+        except Exception as exc:
+            print(
+                f"aviso: no se pudo indexar el incidente {incident.incident_id} para búsqueda "
+                f"semántica: {type(exc).__name__}: {exc}",
+                file=sys.stderr,
+            )
+
+    def search_similar_incidents(
+        self,
+        query: str,
+        limit: int = 5,
+        only_open: bool = True,
+        exclude_incident_id: Optional[str] = None,
+        min_similarity: float = 0.45,
+    ) -> List[SimilarIncidentMatch]:
+        """Busca incidentes similares por coseno en el store semántico configurado."""
+        clean_query = _require_text(query, "query")
+        if limit <= 0:
+            raise ValidationError("El campo 'limit' debe ser mayor que 0.")
+        if not 0.0 <= min_similarity <= 1.0:
+            raise ValidationError("El campo 'min_similarity' debe estar entre 0 y 1.")
+        if self._semantic_store is None:
+            raise ValidationError(
+                "La búsqueda semántica no está configurada; requiere PostgreSQL con pgvector."
+            )
+        return self._semantic_store.search_similar(
+            clean_query, limit, only_open, exclude_incident_id, min_similarity
         )
 
     def evaluate_incident_sla(

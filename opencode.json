@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "incidentops": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "uv",
+        "run",
+        "--no-sync",
+        "--env-file",
+        ".env",
+        "python",
+        "-m",
+        "src.adapters.inbound.mcp_server"
+      ]
+    }
+  }
+}

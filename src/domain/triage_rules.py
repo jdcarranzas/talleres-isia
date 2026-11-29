@@ -263,6 +263,29 @@ def classify_incident_report(incident_id: str, raw_text: str) -> TriageResult:
     )
 
 
+KNOWN_COMPONENTS: frozenset = frozenset(COMPONENT_TEAM)
+"""Componentes válidos para cualquier clasificador (incluye ``unclassified``)."""
+
+
+class RuleBasedTriageClassifier:
+    """Clasificador determinista por reglas: baseline y fallback del triaje (ADR-005).
+
+    Cumple ``TriageClassifierPort`` por tipado estructural sin depender de la capa de
+    aplicación. ``strategy`` identifica el modo en que se usa (por defecto, como respaldo).
+    """
+
+    def __init__(self, strategy: str = "heuristic_fallback") -> None:
+        self.strategy = strategy
+
+    def classify(
+        self, incident_id: str, raw_text: str, similar_incident_ids: Tuple[str, ...] = ()
+    ) -> TriageResult:
+        result = classify_incident_report(incident_id, raw_text)
+        result.strategy = self.strategy
+        result.similar_incident_ids = tuple(similar_incident_ids)
+        return result
+
+
 def group_duplicates(results: Iterable[TriageResult]) -> List[DuplicateGroup]:
     """Agrupa por duplicate_group_key; el grupo hereda la severidad más alta."""
     buckets: Dict[str, List[TriageResult]] = {}

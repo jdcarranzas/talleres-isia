@@ -34,6 +34,12 @@ SLOW_DASHBOARD = (
 FIXED_NOW = datetime(2026, 11, 20, 12, 0, tzinfo=BUSINESS_TZ)
 
 
+@pytest.fixture(autouse=True)
+def _offline_llm(monkeypatch) -> None:
+    """Suite 100 % offline (Constitución VI): ninguna prueba hereda credenciales reales."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+
 @pytest.fixture
 def repository() -> SQLiteIncidentRepository:
     return SQLiteIncidentRepository(":memory:")

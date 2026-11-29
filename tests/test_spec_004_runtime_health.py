@@ -110,8 +110,8 @@ def test_bdd_s4_orquestacion_reproducible_en_dos_contenedores():
     # And .dockerignore excluye entornos y artefactos locales
     for entry in (".venv", ".git", "__pycache__", "*.db"):
         assert entry in dockerignore
-    # And compose define db (postgres:16-alpine + volumen + pg_isready) y api dependiente y sana
-    assert "postgres:16-alpine" in compose and "pg_isready" in compose
+    # And compose define db (pgvector/pgvector:pg16 + volumen + pg_isready) y api dependiente y sana
+    assert "pgvector/pgvector:pg16" in compose and "pg_isready" in compose
     assert "volumes:" in compose
     assert "DATABASE_URL: postgresql://" in compose and "@db:5432/" in compose
     assert "condition: service_healthy" in compose

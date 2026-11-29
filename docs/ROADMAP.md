@@ -6,5 +6,6 @@
 | **H002** | Resumen de incidentes activos | Consultar desde la web y la terminal cuántos incidentes siguen activos, cuántos incumplieron su SLA y filtrar por componente. |
 | **H003** | Ciclo de vida, duplicados y SLA | Registrar los incidentes entrantes de forma persistente, avisar si ya existe otro equivalente abierto y auditar su SLA en cualquier instante. |
 | **H004** | Persistencia relacional dedicada y runtime en contenedores | Ejecutar el servicio de forma reproducible en contenedores con una base de datos relacional dedicada y un chequeo real de conectividad. |
+| **H005** | Triaje agéntico con respaldo determinista | Clasificar severidad, componente, equipo y clave de correlación con un agente inteligente que se apoya en incidentes históricos similares, conservando el motor de reglas como respaldo automático en REST, CLI y MCP. |
 
 > El *cómo* (contratos, librerías, rutas) se decide en cada especificación, plan o ADR; este roadmap solo fija el *hacia dónde*.

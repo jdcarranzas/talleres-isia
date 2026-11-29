@@ -8,7 +8,13 @@ from __future__ import annotations
 
 from typing import List, Optional, Protocol, runtime_checkable
 
-from src.domain.models import Incident
+from src.domain.models import (
+    DuplicateDetectionResult,
+    Incident,
+    IncidentStatus,
+    SimilarIncidentMatch,
+    TriageResult,
+)
 
 
 @runtime_checkable
@@ -35,4 +41,59 @@ class IncidentRepositoryPort(Protocol):
 
     def check_health(self) -> bool:
         """``True`` si el motor responde a una consulta real (``SELECT 1``)."""
+        ...
+
+
+@runtime_checkable
+class IncidentSemanticSearchPort(Protocol):
+    """Contrato de indexación y búsqueda semántica de incidentes por similitud."""
+
+    def index_incident(
+        self,
+        incident_id: str,
+        title: str,
+        raw_text: str,
+        component: str,
+        status: IncidentStatus,
+    ) -> None:
+        """Indexa el reporte (o reemplaza su índice) para búsquedas de similitud."""
+        ...
+
+    def search_similar(
+        self,
+        query_text: str,
+        limit: int = 5,
+        only_open: bool = True,
+        exclude_incident_id: Optional[str] = None,
+        min_similarity: float = 0.45,
+    ) -> List[SimilarIncidentMatch]:
+        """Incidentes más similares al texto, de mayor a menor ``similarity_score``."""
+        ...
+
+
+@runtime_checkable
+class TriageClassifierPort(Protocol):
+    """Contrato de clasificación de reportes (motor de reglas o agente con IA, ADR-005).
+
+    Toda implementación MUST devolver siempre un ``TriageResult`` válido con ``strategy`` y
+    ``similar_incident_ids``; las implementaciones con IA degradan al motor de reglas.
+    """
+
+    def classify(self, incident_id: str, raw_text: str) -> TriageResult:
+        """Clasifica un reporte ya validado (``incident_id`` y ``raw_text`` no vacíos)."""
+        ...
+
+
+@runtime_checkable
+class DuplicateDetectorPort(Protocol):
+    """Contrato de detección de duplicados abiertos para un reporte entrante."""
+
+    def detect_open_duplicates(
+        self,
+        incident_id: str,
+        title: str,
+        raw_text: str,
+        duplicate_group_key: str,
+    ) -> DuplicateDetectionResult:
+        """Decide si el reporte duplica incidentes abiertos y con qué estrategia."""
         ...

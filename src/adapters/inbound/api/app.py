@@ -20,13 +20,14 @@ from src.adapters.inbound.api.schemas import (
     TriageRequest,
     TriageResponse,
 )
-from src.adapters.outbound.factory import create_repository
+from src.adapters.outbound.factory import create_incident_service
 from src.application.services import IncidentNotFoundError, IncidentService, ValidationError
 
 
 def create_app(service: Optional[IncidentService] = None) -> FastAPI:
-    """Construye la aplicación; sin ``service`` explícito usa el repositorio de ``DATABASE_URL``."""
-    svc = service or IncidentService(create_repository())
+    """Construye la aplicación; sin ``service`` explícito compone el servicio con ``factory``
+    (persistencia por ``DATABASE_URL`` y clasificador de triaje según ``GEMINI_API_KEY``)."""
+    svc = service or create_incident_service()
     app = FastAPI(title="IncidentOps API", version="0.2.0")
 
     @app.exception_handler(ValidationError)

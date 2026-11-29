@@ -30,7 +30,9 @@ class TriageRequest(BaseModel):
     raw_text: NonBlankStr
 
 
-class TriageResponse(BaseModel):
+class _TriageFields(BaseModel):
+    """Campos de clasificación compartidos por triaje y registro (Hitos 001/003)."""
+
     incident_id: str
     severity: str
     component: str
@@ -40,20 +42,31 @@ class TriageResponse(BaseModel):
     rationale: str
     consistency_ratio: float
     duplicate_group_key: str
+    similar_incident_ids: List[str] = Field(default_factory=list)
+
+    @staticmethod
+    def _fields_from(result: TriageResult) -> dict:
+        return {
+            "incident_id": result.incident_id,
+            "severity": result.severity,
+            "component": result.component,
+            "recommended_team": result.recommended_team,
+            "symptom_category": result.symptom_category,
+            "impact_scope": result.impact_scope,
+            "rationale": result.rationale,
+            "consistency_ratio": result.consistency_ratio,
+            "duplicate_group_key": result.duplicate_group_key,
+            "similar_incident_ids": list(result.similar_incident_ids),
+        }
+
+
+class TriageResponse(_TriageFields):
+    strategy: str = "heuristic"
+    """``langgraph_agent`` | ``heuristic_fallback`` | ``heuristic`` (Hito 005)."""
 
     @classmethod
     def from_result(cls, result: TriageResult) -> "TriageResponse":
-        return cls(
-            incident_id=result.incident_id,
-            severity=result.severity,
-            component=result.component,
-            recommended_team=result.recommended_team,
-            symptom_category=result.symptom_category,
-            impact_scope=result.impact_scope,
-            rationale=result.rationale,
-            consistency_ratio=result.consistency_ratio,
-            duplicate_group_key=result.duplicate_group_key,
-        )
+        return cls(**cls._fields_from(result), strategy=result.strategy)
 
 
 # --- Hito 002 ---------------------------------------------------------------------
@@ -95,18 +108,20 @@ class CreateIncidentRequest(BaseModel):
     status: Literal["OPEN", "IN_PROGRESS", "ESCALATION_REQUIRED", "RESOLVED"] = "OPEN"
 
 
-class IncidentCreatedResponse(TriageResponse):
+class IncidentCreatedResponse(_TriageFields):
     title: str
     status: str
     created_at: datetime
     is_duplicate: bool
     duplicate_of: List[str] = Field(default_factory=list)
+    triage_strategy: str = "heuristic"
+    """Estrategia del clasificador de triaje (Hito 005); distinta de la de duplicados."""
 
     @classmethod
     def from_registration(cls, reg: IncidentRegistration) -> "IncidentCreatedResponse":
-        base = TriageResponse.from_result(reg.triage).model_dump()
         return cls(
-            **base,
+            **cls._fields_from(reg.triage),
+            triage_strategy=reg.triage.strategy,
             title=reg.incident.title,
             status=reg.incident.status,
             created_at=reg.incident.created_at,

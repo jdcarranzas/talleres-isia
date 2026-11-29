@@ -20,7 +20,7 @@ from src.adapters.inbound.api.schemas import (
     SLAEvaluationResponse,
     TriageResponse,
 )
-from src.adapters.outbound.factory import create_repository
+from src.adapters.outbound.factory import create_incident_service
 from src.application.services import IncidentNotFoundError, IncidentService, ValidationError
 
 app = typer.Typer(help="IncidentOps CLI: triaje, resumen, ciclo de vida, SLA y salud.", no_args_is_help=True)
@@ -32,7 +32,7 @@ def _root() -> None:
 
 
 def _service() -> IncidentService:
-    return IncidentService(create_repository())
+    return create_incident_service()
 
 
 def _emit(model: BaseModel) -> None:
@@ -62,7 +62,7 @@ def triage(
 ) -> None:
     """Clasifica un reporte sin persistirlo (Hito 001)."""
     try:
-        _emit(TriageResponse.from_result(IncidentService().triage_incident(incident_id, raw_text)))
+        _emit(TriageResponse.from_result(_service().triage_incident(incident_id, raw_text)))
     except ValidationError as exc:
         _fail(str(exc))
 

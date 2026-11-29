@@ -1,6 +1,6 @@
 # Bitácora de Desarrollo Guiado por Especificaciones — Semana 2 (`SDD_LOG.md`)
 
-**Estudiante(s)**: `[Nombre completo]`
+**Estudiante(s)**: `Juan David Carranza Sánchez`
 **Fecha**: `2026-11-23`
 **Modelos Utilizados en OpenCode (Plan/Razonamiento vs. Build/Implementación)**: `Claude Opus 5.5 (Anthropic) con razonamiento extendido para clarify / plan / analyze y redacción de ADRs; el mismo modelo en modo de ejecución directa para implement. GitHub Spec Kit 1.4.4 (specify init --here --integration opencode --script py) generó .specify/ y .opencode/commands/; los artefactos se produjeron siguiendo esas plantillas y comandos.`
 

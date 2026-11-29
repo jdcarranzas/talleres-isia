@@ -1,6 +1,6 @@
 # ADR-003: Adopción de Arquitectura Hexagonal (Puertos y Adaptadores) para IncidentOps
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado — Reemplazado parcialmente por ADR-005 (restricción "triaje exclusivamente determinista en el dominio")
 - **Fecha**: 2026-11-23
 - **Autor(es)**: Equipo IncidentOps
 - **Reemplaza a**: —

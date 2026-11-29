@@ -12,6 +12,7 @@ import os
 from typing import Optional
 
 from src.application.ports import IncidentRepositoryPort
+from src.application.services import IncidentService
 
 DEFAULT_DATABASE_URL = "sqlite:///:memory:"
 
@@ -34,4 +35,49 @@ def create_repository(database_url: Optional[str] = None) -> IncidentRepositoryP
         return SQLiteIncidentRepository(url[len("sqlite:///"):] or ":memory:")
     raise ValueError(
         f"DATABASE_URL no soportada: '{url}'. Use 'sqlite:///...' o 'postgresql://...'."
+    )
+
+
+def create_incident_service(database_url: Optional[str] = None) -> IncidentService:
+    """Compone el servicio con persistencia, clasificador de triaje, duplicados y búsqueda semántica.
+
+    - Sin ``GEMINI_API_KEY`` -> ``RuleBasedTriageClassifier`` (``heuristic_fallback``) +
+      ``HeuristicDuplicateDetector`` (deterministas).
+    - SQLite con ``GEMINI_API_KEY`` -> ``LangGraphTriageAgent`` sin historial semántico +
+      ``HeuristicDuplicateDetector``.
+    - PostgreSQL con ``GEMINI_API_KEY`` -> ``PgVectorIncidentSemanticStore`` compartido por
+      ``LangGraphTriageAgent`` y ``LangGraphDuplicateDetector`` (ADR-005).
+    """
+    url = resolve_database_url(database_url)
+    repository = create_repository(url)
+    from src.adapters.outbound.langgraph_duplicate_detector import HeuristicDuplicateDetector
+    from src.adapters.outbound.langgraph_triage_agent import (
+        LangGraphTriageAgent,
+        RuleBasedTriageClassifier,
+    )
+
+    if not os.environ.get("GEMINI_API_KEY"):
+        return IncidentService(
+            repository,
+            duplicate_detector=HeuristicDuplicateDetector(repository),
+            triage_classifier=RuleBasedTriageClassifier(),
+        )
+    if not url.startswith(("postgresql://", "postgres://", "postgresql+psycopg://")):
+        return IncidentService(
+            repository,
+            duplicate_detector=HeuristicDuplicateDetector(repository),
+            triage_classifier=LangGraphTriageAgent(repository=repository),
+        )
+
+    from src.adapters.outbound.langgraph_duplicate_detector import LangGraphDuplicateDetector
+    from src.adapters.outbound.pgvector_semantic_store import PgVectorIncidentSemanticStore
+
+    semantic_store = PgVectorIncidentSemanticStore(
+        url.replace("postgresql+psycopg://", "postgresql://", 1)
+    )
+    return IncidentService(
+        repository,
+        semantic_store=semantic_store,
+        duplicate_detector=LangGraphDuplicateDetector(semantic_store, repository),
+        triage_classifier=LangGraphTriageAgent(semantic_store, repository),
     )

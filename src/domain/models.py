@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Dict, FrozenSet, Literal, Optional, Tuple
+from typing import Dict, FrozenSet, List, Literal, Optional, Tuple, get_args
 
 SeverityLevel = Literal["P0", "P1", "P2", "P3"]
 IncidentStatus = Literal["OPEN", "IN_PROGRESS", "ESCALATION_REQUIRED", "RESOLVED"]
@@ -27,6 +27,9 @@ SEVERITY_RANK: Dict[SeverityLevel, int] = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
 
 VALID_STATUSES: FrozenSet[str] = frozenset({"OPEN", "IN_PROGRESS", "ESCALATION_REQUIRED", "RESOLVED"})
 VALID_TEAMS: FrozenSet[str] = frozenset({"Backend-Core", "Platform-SRE", "Data-DBA", "Security-IAM"})
+VALID_SEVERITIES: FrozenSet[str] = frozenset(get_args(SeverityLevel))
+VALID_SYMPTOMS: FrozenSet[str] = frozenset(get_args(SymptomCategory))
+VALID_SCOPES: FrozenSet[str] = frozenset(get_args(ImpactScope))
 
 ACTIVE_STATUSES: Tuple[IncidentStatus, ...] = ("OPEN", "IN_PROGRESS")
 """Estados que cuentan como 'en curso' en el resumen operativo (Hito 002)."""
@@ -87,6 +90,11 @@ class TriageResult:
     consistency_ratio: float = 1.0
     symptom_signature: Optional[str] = None
     """Firma estable y más específica del síntoma (p. ej. ``http-502-outage``)."""
+    strategy: str = "heuristic"
+    """Clasificador que produjo el resultado: ``heuristic`` (por defecto, motor de reglas
+    sin puerto), ``langgraph_agent`` o ``heuristic_fallback`` (ADR-005)."""
+    similar_incident_ids: Tuple[str, ...] = ()
+    """Incidentes históricos consultados como referencia (máximo 3)."""
 
     @property
     def duplicate_group_key(self) -> str:
@@ -121,3 +129,26 @@ class DuplicateGroup:
     @property
     def is_recurrent(self) -> bool:
         return self.occurrences > 1
+
+
+@dataclass(frozen=True)
+class SimilarIncidentMatch:
+    """Incidente candidato devuelto por una búsqueda de similitud semántica."""
+
+    incident_id: str
+    title: str
+    component: str
+    status: IncidentStatus
+    similarity_score: float
+    snippet: str
+
+
+@dataclass(frozen=True)
+class DuplicateDetectionResult:
+    """Resultado de detectar duplicados abiertos para un reporte entrante."""
+
+    is_duplicate: bool
+    duplicate_of: List[str]
+    strategy: str
+    rationale: str
+    candidate_ids: List[str]

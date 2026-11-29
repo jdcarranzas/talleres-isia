@@ -12,6 +12,7 @@ uv run ruff check src/
 uv run pytest -v
 uv run python -m src.adapters.inbound.cli triage --incident-id INC-1001 --raw-text "HTTP 502 Bad Gateway en todas las transacciones de la pasarela de pagos"
 uv run uvicorn --factory src.adapters.inbound.api.app:create_app --port 8000   # http://localhost:8000/docs
+uv run incidentops-mcp                                                           # servidor MCP (stdio)
 docker compose up --build                                                        # api + PostgreSQL 16
 ```
 
@@ -22,6 +23,45 @@ docker compose up --build                                                       
 | Registro + duplicados (H003) | `POST /api/v1/incidents` | `create` |
 | Auditoría SLA (H003) | `GET /api/v1/incidents/{id}/sla` | `sla` |
 | Salud (H004) | `GET /health` | `health` |
+
+## Servidor MCP
+
+`uv run incidentops-mcp` arranca el adaptador primario MCP sobre **stdio**: el canal estándar de
+salida queda reservado al protocolo JSON-RPC y los diagnósticos van al canal de error. Expone
+`triage_incident`, `create_incident`, `get_active_incidents_summary`, `evaluate_incident_sla` y
+`check_health`, todos delegando en `IncidentService` y seleccionando la persistencia con
+`DATABASE_URL`.
+
+Configuración del cliente MCP (la del `opencode.json` del repositorio):
+
+```json
+{
+  "mcp": {
+    "incidentops": {
+      "type": "local",
+      "enabled": true,
+      "command": ["uv", "run", "--no-sync", "python", "-m", "src.adapters.inbound.mcp_server"],
+      "environment": {
+        "DATABASE_URL": "{env:DATABASE_URL}",
+        "GEMINI_API_KEY": "{env:GEMINI_API_KEY}",
+        "GEMINI_MODEL": "{env:GEMINI_MODEL}",
+        "GEMINI_EMBEDDING_MODEL": "{env:GEMINI_EMBEDDING_MODEL}"
+      }
+    }
+  }
+}
+```
+
+Exporte las variables de `.env` en la shell desde la que arranca opencode; si `DATABASE_URL` llega
+vacía, la persistencia cae en `sqlite:///:memory:`. En PowerShell:
+
+```powershell
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') {
+    Set-Item -Path "Env:$($matches[1])" -Value $matches[2].Trim()
+  }
+}
+```
 
 ## Mapa de artefactos
 

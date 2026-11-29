@@ -1,14 +1,16 @@
-# IncidentOps — topología de 2 contenedores (ADR-004): api (FastAPI + uv) + db (PostgreSQL 16)
+# IncidentOps — topología de 2 contenedores (ADR-004): api (FastAPI + uv) + db (PostgreSQL 16 + pgvector)
 # Uso:  docker compose up --build   ->   http://localhost:8000/health
 # Credenciales de desarrollo local; en otros entornos sobrescriba con un archivo .env.
 
 services:
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-incidentops}
       POSTGRES_USER: ${POSTGRES_USER:-incidentops}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-incidentops}
+    ports:
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -22,6 +24,9 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-incidentops}:${POSTGRES_PASSWORD:-incidentops}@db:5432/${POSTGRES_DB:-incidentops}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-}
     ports:
       - "8000:8000"
     depends_on:
