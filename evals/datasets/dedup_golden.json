@@ -1,0 +1,138 @@
+[
+  {
+    "case_id": "DEDUP-01",
+    "category": "lexical_duplicate",
+    "inputs": {
+      "incident_id": "INC-1006",
+      "title": "Pasarela de cobros con tarjeta devuelve error 502",
+      "raw_text": "Otra vez cayó la pasarela de cobros con tarjeta, a nuestros clientes les sale error 502 al intentar pagar el carrito de compras.",
+      "duplicate_group_key": "payments-gateway:http-502-outage"
+    },
+    "expectations": {
+      "is_duplicate": true,
+      "duplicate_of": [
+        "INC-1001"
+      ],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "data/sample_incidents.json (Semana 1). Duplicado léxico de INC-1001: misma caída HTTP 502 del gateway de pagos con tarjeta."
+    }
+  },
+  {
+    "case_id": "DEDUP-02",
+    "category": "lexical_duplicate",
+    "inputs": {
+      "incident_id": "INC-3101",
+      "title": "Error 502 en pasarela de pagos",
+      "raw_text": "El servicio de pagos devuelve error 502 Bad Gateway al procesar pagos con tarjeta de crédito en el checkout para todos los usuarios.",
+      "duplicate_group_key": "payments-gateway:http-502-outage"
+    },
+    "expectations": {
+      "is_duplicate": true,
+      "duplicate_of": [
+        "INC-1001"
+      ],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "Práctica Guiada Semana 3. Comparte vocabulario (502, pagos, tarjeta) con INC-1001: misma falla global."
+    }
+  },
+  {
+    "case_id": "DEDUP-03",
+    "category": "paraphrased_duplicate",
+    "inputs": {
+      "incident_id": "INC-1008",
+      "title": "Listado de planes e historial lento con más de 10,000 registros",
+      "raw_text": "El listado de planes e historial tarda más de 3 segundos en responder cada vez que abrimos la pestaña de clientes corporativos con más de 10,000 registros.",
+      "duplicate_group_key": "reporting-api:latency"
+    },
+    "expectations": {
+      "is_duplicate": true,
+      "duplicate_of": [
+        "INC-1003"
+      ],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "data/sample_incidents.json (Semana 1). Paráfrasis de INC-1003: latencia de consultas históricas con más de 10,000 registros."
+    }
+  },
+  {
+    "case_id": "DEDUP-04",
+    "category": "paraphrased_duplicate",
+    "inputs": {
+      "incident_id": "INC-3202",
+      "title": "Checkout no completa compras con tarjeta",
+      "raw_text": "Ningún cliente logra completar compras con tarjeta en la tienda web: el checkout se queda cargando y finalmente rechaza el cobro. Toda la facturación en línea está detenida desde hace 15 minutos.",
+      "duplicate_group_key": "payments-gateway:other"
+    },
+    "expectations": {
+      "is_duplicate": true,
+      "duplicate_of": [
+        "INC-1001"
+      ],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "Práctica Guiada Semana 3. Paráfrasis sin mencionar '502': describe la misma caída total de cobros con tarjeta de INC-1001. La clave léxica difiere (payments-gateway:other), por lo que el baseline heurístico debería fallar."
+    }
+  },
+  {
+    "case_id": "DEDUP-05",
+    "category": "false_positive_trap",
+    "inputs": {
+      "incident_id": "INC-3203",
+      "title": "Usuarios no pueden pagar facturas por fallo de sesión",
+      "raw_text": "Usuarios no pueden iniciar sesión para pagar sus facturas: el servicio de autenticación responde 401 porque el nodo de Redis que almacena las sesiones JWT se reinicia por OOM (memoria agotada). El gateway de pagos funciona correctamente.",
+      "duplicate_group_key": "payments-gateway:other"
+    },
+    "expectations": {
+      "is_duplicate": false,
+      "duplicate_of": [],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "Práctica Guiada Semana 3. Trampa: menciona pagos, pero la causa raíz es un OOM de Redis que invalida sesiones JWT; el gateway de pagos está sano. No duplica INC-1001."
+    }
+  },
+  {
+    "case_id": "DEDUP-06",
+    "category": "false_positive_trap",
+    "inputs": {
+      "incident_id": "INC-4101",
+      "title": "Backup nocturno pg_dump falla por disco lleno",
+      "raw_text": "El job nocturno de pg_dump falló con 'No space left on device': el disco del volumen de backups está al 100% y no se generó la copia de seguridad de anoche. La base de datos de producción opera con normalidad.",
+      "duplicate_group_key": "database-cluster:other"
+    },
+    "expectations": {
+      "is_duplicate": false,
+      "duplicate_of": [],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "Caso nuevo. Trampa: mismo dominio PostgreSQL que INC-1005, pero es almacenamiento de backups lleno, no saturación del pool de conexiones."
+    }
+  },
+  {
+    "case_id": "DEDUP-07",
+    "category": "unique_incident",
+    "inputs": {
+      "incident_id": "INC-4102",
+      "title": "Webhooks hacia Slack fallan validación HMAC-SHA256",
+      "raw_text": "Los webhooks salientes hacia Slack fallan la validación de firma HMAC-SHA256 desde la rotación del secreto compartido; las notificaciones de despliegue no llegan al canal del equipo.",
+      "duplicate_group_key": "unclassified:other"
+    },
+    "expectations": {
+      "is_duplicate": false,
+      "duplicate_of": [],
+      "expected_agent_strategy": "semantic_short_circuit",
+      "notes": "Caso nuevo. Sin relación con el corpus sembrado: se espera que pgvector no devuelva candidatos (similitud < 0.50) y el grafo corte sin invocar al LLM."
+    }
+  },
+  {
+    "case_id": "DEDUP-08",
+    "category": "unique_incident",
+    "inputs": {
+      "incident_id": "INC-4103",
+      "title": "Cronjobs de inventario con desfase horario UTC",
+      "raw_text": "Los cronjobs de sincronización de inventario se ejecutan con 5 horas de desfase porque el scheduler interpreta la expresión cron en UTC en lugar de America/Bogota; el stock se actualiza fuera de la ventana nocturna.",
+      "duplicate_group_key": "unclassified:other"
+    },
+    "expectations": {
+      "is_duplicate": false,
+      "duplicate_of": [],
+      "expected_agent_strategy": "semantic_short_circuit",
+      "notes": "Caso nuevo. Sin relación con el corpus sembrado: se espera cortocircuito semántico sin invocar al LLM."
+    }
+  }
+]

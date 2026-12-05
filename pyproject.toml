@@ -13,6 +13,7 @@ dependencies = [
     "langchain-google-genai>=4.4.3",
     "langgraph>=1.2.24",
     "mcp[cli]>=2.3.0",
+    "mlflow>=3.14.0",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",

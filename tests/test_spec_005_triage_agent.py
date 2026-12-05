@@ -25,7 +25,6 @@ from src.adapters.outbound.langgraph_triage_agent import (
     LangGraphTriageAgent,
     RuleBasedTriageClassifier,
 )
-from src.adapters.outbound.sqlite_repository import SQLiteIncidentRepository
 from src.application.ports import TriageClassifierPort
 from src.application.services import IncidentService
 from src.domain.models import Incident, SimilarIncidentMatch
