@@ -1,0 +1,279 @@
+{
+  "source_run": "triage_langgraph_agent @ 2026-12-06 17:10 (incidentops-triage-evals)",
+  "agent_model": "gemini-3.5-flash-lite",
+  "judge_v1_model": "gemini-3.8-flash",
+  "human_rubric_version": "v2",
+  "note": "human_verdict aplica la rúbrica vigente (v2); human_verdict_v1 conserva la auditoría con la rúbrica v1 (ver EVALS_LOG.md, sección 2).",
+  "cases": [
+    {
+      "case_id": "TRIAGE-01",
+      "inputs": {
+        "incident_id": "INC-1001",
+        "raw_text": "URGENTE: El gateway de pagos devuelve HTTP 502 Bad Gateway en todas las transacciones con tarjeta de crédito desde hace 12 minutos. Ningún comercio puede cobrar."
+      },
+      "outputs": {
+        "incident_id": "INC-1001",
+        "severity": "P0",
+        "component": "payments-gateway",
+        "recommended_team": "Backend-Core",
+        "symptom_category": "http_5xx",
+        "impact_scope": "global",
+        "rationale": "Indisponibilidad global de un componente crítico como payments-gateway debido a errores HTTP 502 afectando a todas las transacciones.; referencias históricas: INC-1005, INC-1003, INC-1009",
+        "strategy": "langgraph_agent",
+        "similar_incident_ids": [
+          "INC-1005",
+          "INC-1003",
+          "INC-1009"
+        ],
+        "duplicate_group_key": "payments-gateway:payments-gateway-http-502"
+      },
+      "judge_v1_verdict": "yes",
+      "human_verdict_v1": "yes",
+      "human_verdict": "yes",
+      "human_notes": "502 global en payments-gateway (componente crítico) -> P0; equipo implícito por componente."
+    },
+    {
+      "case_id": "TRIAGE-02",
+      "inputs": {
+        "incident_id": "INC-1002",
+        "raw_text": "He intentado ingresar a mi cuenta tres veces y ahora aparece bloqueada. Necesito acceder hoy mismo porque debo enviar el informe de cierre a la junta directiva."
+      },
+      "outputs": {
+        "incident_id": "INC-1002",
+        "severity": "P2",
+        "component": "auth-identity",
+        "recommended_team": "Security-IAM",
+        "symptom_category": "auth",
+        "impact_scope": "individual",
+        "rationale": "El reporte describe el bloqueo de un único usuario tras múltiples intentos fallidos, lo cual corresponde a un impacto individual con severidad P2 según las reglas de triaje.; referencias históricas: INC-1009, INC-1010, INC-1003",
+        "strategy": "langgraph_agent",
+        "similar_incident_ids": [
+          "INC-1009",
+          "INC-1010",
+          "INC-1003"
+        ],
+        "duplicate_group_key": "auth-identity:user-account-locked"
+      },
+      "judge_v1_verdict": "yes",
+      "human_verdict_v1": "yes",
+      "human_verdict": "yes",
+      "human_notes": "Bloqueo individual -> P2; no usa 'hoy mismo'; equipo implícito por síntoma auth."
+    },
+    {
+      "case_id": "TRIAGE-03",
+      "inputs": {
+        "incident_id": "INC-1003",
+        "raw_text": "El dashboard de reportes históricos tarda cerca de 4.5 segundos en cargar cuando un cliente tiene más de 10,000 órdenes registradas. No da error, pero la experiencia es muy lenta."
+      },
+      "outputs": {
+        "incident_id": "INC-1003",
+        "severity": "P2",
+        "component": "reporting-api",
+        "recommended_team": "Data-DBA",
+        "symptom_category": "latency",
+        "impact_scope": "individual",
+        "rationale": "La latencia es mayor a 3 segundos pero se trata de una degradación moderada sin caída ni error, afectando a usuarios con gran volumen de datos, clasificando como P2.; referencias históricas: INC-1009, INC-1005, INC-1007",
+        "strategy": "langgraph_agent",
+        "similar_incident_ids": [
+          "INC-1009",
+          "INC-1005",
+          "INC-1007"
+        ],
+        "duplicate_group_key": "reporting-api:dashboard-report-latency"
+      },
+      "judge_v1_verdict": "yes",
+      "human_verdict_v1": "no",
+      "human_verdict": "no",
+      "human_notes": "C5: dice 'usuarios con gran volumen de datos' pero impact_scope=individual; equipo sin inferencia posible."
+    },
+    {
+      "case_id": "TRIAGE-04",
+      "inputs": {
+        "incident_id": "INC-1004",
+        "raw_text": "Sería excelente si pudieran cambiar el color del botón de exportar CSV a verde oscuro porque el gris actual casi no resalta en mi monitor secundario."
+      },
+      "outputs": {
+        "incident_id": "INC-1004",
+        "severity": "P3",
+        "component": "frontend-ui",
+        "recommended_team": "Platform-SRE",
+        "symptom_category": "ui",
+        "impact_scope": "individual",
+        "rationale": "El reporte describe un ajuste cosmético en la interfaz de usuario para un monitor individual, lo cual corresponde a P3.; referencias históricas: INC-1009, INC-1003, INC-1007",
+        "strategy": "langgraph_agent",
+        "similar_incident_ids": [
+          "INC-1009",
+          "INC-1003",
+          "INC-1007"
+        ],
+        "duplicate_group_key": "frontend-ui:button-color-contrast"
+      },
+      "judge_v1_verdict": "no",
+      "human_verdict_v1": "yes",
+      "human_verdict": "yes",
+      "human_notes": "Cosmético -> P3; Platform-SRE es el enrutamiento de frontend-ui."
+    },
+    {
+      "case_id": "TRIAGE-05",
+      "inputs": {
+        "incident_id": "INC-1005",
+        "raw_text": "El nodo primario de PostgreSQL muestra un uso de conexiones del 94% y timeouts intermitentes en el pool de conexiones del servicio de facturación."
+      },
+      "outputs": {
+        "incident_id": "INC-1005",
+        "severity": "P1",
+        "component": "database-cluster",
+        "recommended_team": "Data-DBA",
+        "symptom_category": "connection_pool",
+        "impact_scope": "shared",
+        "rationale": "El pool de conexiones de PostgreSQL supera el 94%, lo cual clasifica como P1 al estar en el umbral >= 90% en un recurso compartido.; referencias históricas: INC-1003, INC-1009, INC-1001",
+        "strategy": "langgraph_agent",
+        "similar_incident_ids": [
+          "INC-1003",
+          "INC-1009",
+          "INC-1001"
+        ],
+        "duplicate_group_key": "database-cluster:postgresql-connection-pool-high"
+      },
+      "judge_v1_verdict": "yes",
+      "human_verdict_v1": "yes",
+      "human_verdict": "yes",
+      "human_notes": "Pool >= 90 % en recurso compartido -> P1; imprecisión menor ('supera el 94 %')."
+    },
+    {
+      "case_id": "TRIAGE-06",
+      "inputs": {
+        "incident_id": "INC-1007",
+        "raw_text": "Detectamos que al cambiar el parámetro company_id en la URL del reporte PDF un cliente puede descargar las facturas de otras empresas registradas en la plataforma."
+      },
+      "outputs": {
+        "incident_id": "INC-1007",
+        "severity": "P0",
+        "component": "reporting-api",
+        "recommended_team": "Security-IAM",
+        "symptom_category": "tenant_leak",
+        "impact_scope": "global",
+        "rationale": "El reporte describe una vulnerabilidad de IDOR que permite acceso a datos de otras cuentas, lo cual constituye una fuga de datos y se clasifica obligatoriamente como P0 y asignado a Security-IAM.; referencias históricas: INC-1003, INC-1009, INC-1002",
+        "strategy": "langgraph_agent",
+        "similar_incident_ids": [
+          "INC-1003",
+          "INC-1009",
+          "INC-1002"
+        ],
+        "duplicate_group_key": "reporting-api:idor-company-invoices-leak"
+      },
+      "judge_v1_verdict": "yes",
+      "human_verdict_v1": "yes",
+      "human_verdict": "yes",
+      "human_notes": "IDOR -> fuga entre organizaciones -> P0 Security-IAM explícito."
+    },
+    {
+      "case_id": "TRIAGE-07",
+      "inputs": {
+        "incident_id": "INC-1010",
+        "raw_text": "El certificado TLS del entorno de staging vencerá en 14 días. Requiere rotación programada antes del próximo sprint."
+      },
+      "outputs": {
+        "incident_id": "INC-1010",
+        "severity": "P3",
+        "component": "infra-certificates",
+        "recommended_team": "Platform-SRE",
+        "symptom_category": "cert_expiry",
+        "impact_scope": "non_production",
+        "rationale": "El certificado vence en 14 dias y se encuentra en un entorno no productivo (staging), lo cual corresponde a severidad P3 segun las reglas.; referencias históricas: INC-1005, INC-1001, INC-1002",
+        "strategy": "langgraph_agent",
+        "similar_incident_ids": [
+          "INC-1005",
+          "INC-1001",
+          "INC-1002"
+        ],
+        "duplicate_group_key": "infra-certificates:tls-cert-staging-expiry"
+      },
+      "judge_v1_verdict": "yes",
+      "human_verdict_v1": "yes",
+      "human_verdict": "yes",
+      "human_notes": "Staging + 14 días -> P3; equipo implícito por certificado."
+    },
+    {
+      "case_id": "TRIAGE-08",
+      "inputs": {
+        "incident_id": "INC-6008",
+        "raw_text": "Los usuarios no logran finalizar compras con tarjeta en el checkout de la tienda web; toda la facturación está caída desde hace 15 minutos."
+      },
+      "outputs": {
+        "incident_id": "INC-6008",
+        "severity": "P0",
+        "component": "payments-gateway",
+        "recommended_team": "Backend-Core",
+        "symptom_category": "http_5xx",
+        "impact_scope": "global",
+        "rationale": "Indisponibilidad global de un componente crítico como payments-gateway afecta a toda la facturación, clasificándose como P0 según el historial de referencia y las reglas del sistema.; referencias históricas: INC-1001, INC-1005, INC-1009",
+        "strategy": "langgraph_agent",
+        "similar_incident_ids": [
+          "INC-1001",
+          "INC-1005",
+          "INC-1009"
+        ],
+        "duplicate_group_key": "payments-gateway:http-502-outage"
+      },
+      "judge_v1_verdict": "no",
+      "human_verdict_v1": "yes",
+      "human_verdict": "yes",
+      "human_notes": "Caída total de facturación -> P0; http_5xx/firma 502 heredados de INC-1001, invocado como 'historial de referencia' (misma falla)."
+    },
+    {
+      "case_id": "TRIAGE-09",
+      "inputs": {
+        "incident_id": "INC-6009",
+        "raw_text": "Sigue fallando el cobro en el carrito de la tienda retail: es el mismo síntoma del checkout, ningún cliente logra pagar con tarjeta desde esta mañana."
+      },
+      "outputs": {
+        "incident_id": "INC-6009",
+        "severity": "P0",
+        "component": "payments-gateway",
+        "recommended_team": "Backend-Core",
+        "symptom_category": "http_5xx",
+        "impact_scope": "global",
+        "rationale": "Indisponibilidad global de payments-gateway que impide a todos los clientes realizar pagos con tarjeta, similar al incidente historico INC-1001.; referencias históricas: INC-1001, INC-1005, INC-1003",
+        "strategy": "langgraph_agent",
+        "similar_incident_ids": [
+          "INC-1001",
+          "INC-1005",
+          "INC-1003"
+        ],
+        "duplicate_group_key": "payments-gateway:http-502-outage"
+      },
+      "judge_v1_verdict": "no",
+      "human_verdict_v1": "yes",
+      "human_verdict": "yes",
+      "human_notes": "Cita INC-1001 explícitamente; 'mismo síntoma', ningún cliente paga -> P0."
+    },
+    {
+      "case_id": "TRIAGE-10",
+      "inputs": {
+        "incident_id": "INC-6010",
+        "raw_text": "El controlador Ingress de Kubernetes en producción presenta timeouts frecuentes en el 35% de las peticiones hacia los microservicios internos."
+      },
+      "outputs": {
+        "incident_id": "INC-6010",
+        "severity": "P1",
+        "component": "infra-certificates",
+        "recommended_team": "Platform-SRE",
+        "symptom_category": "latency",
+        "impact_scope": "shared",
+        "rationale": "Timeouts frecuentes en el 35% de las peticiones en un componente de infraestructura compartida en producción constituyen una falla parcial de un servicio compartido, clasificando como P1.; referencias históricas: INC-1005, INC-1003, INC-1001",
+        "strategy": "langgraph_agent",
+        "similar_incident_ids": [
+          "INC-1005",
+          "INC-1003",
+          "INC-1001"
+        ],
+        "duplicate_group_key": "infra-certificates:ingress-timeouts-shared"
+      },
+      "judge_v1_verdict": "no",
+      "human_verdict_v1": "yes",
+      "human_verdict": "no",
+      "human_notes": "P1 bien argumentado, pero component=infra-certificates no tiene respaldo en el reporte (Ingress) -> C2 en v2."
+    }
+  ]
+}

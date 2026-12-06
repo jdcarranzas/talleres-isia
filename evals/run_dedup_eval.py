@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 import mlflow
+from mlflow.entities import SpanType
 
 from evals.scorers.dedup_scorers import (
     build_dedup_rationale_judge,
@@ -61,8 +62,13 @@ def load_dedup_dataset(path: Path = DATASET_PATH) -> List[Dict[str, Dict[str, An
 
 
 def make_predict_fn(detector: DuplicateDetectorPort) -> PredictFn:
-    """Envuelve un detector en el ``predict_fn`` que ``mlflow.genai.evaluate`` invoca con ``**inputs``."""
+    """Envuelve un detector en el ``predict_fn`` que ``mlflow.genai.evaluate`` invoca con ``**inputs``.
 
+    Se trazea explícitamente para que la traza de cada caso sea ``predict_fn`` y no la llamada
+    cruda del SDK ``google-genai`` capturada por el autologging (ver ``run_triage_eval``).
+    """
+
+    @mlflow.trace(name="predict_fn", span_type=SpanType.AGENT)
     def predict_fn(incident_id: str, title: str, raw_text: str, duplicate_group_key: str) -> Dict[str, Any]:
         result = detector.detect_open_duplicates(
             incident_id=incident_id,

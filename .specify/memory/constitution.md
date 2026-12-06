@@ -1,10 +1,12 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 1.2.0 (MINOR: principios I y II ampliados y principio VI añadido por ADR-005)
+- Version change: 1.2.0 → 1.3.0 (MINOR: principio VII añadido y principios II y V ampliados por ADR-006)
 - Modified principles:
-  I. Núcleo de dominio determinista y único → I. Núcleo de dominio puro, determinista y fallback de triaje
-  II. Arquitectura Hexagonal estricta (ADR-003) → II. Arquitectura Hexagonal estricta (ADR-003, ADR-005)
-- Added sections: VI. Clasificación con IA detrás de puertos con fallback determinista (ADR-005)
+  II. Arquitectura Hexagonal estricta (ADR-003, ADR-005) → II. Arquitectura Hexagonal estricta (ADR-003, ADR-005,
+      ADR-006): `mlflow` prohibido en dominio, aplicación y adaptadores primarios
+  V. Verificación determinista y simplicidad: la frontera TID251 incluye `mlflow`
+- Added sections: VII. Evaluación sistemática de agentes aislada del núcleo (ADR-006); Restricciones Técnicas
+  (plataforma de evaluación y perfil `eval` de Compose)
 - Removed sections: none
 - Templates requiring updates: ✅ .specify/templates/plan-template.md (Constitution Check lee los principios
   en tiempo de ejecución; sin cambios de estructura) ✅ .specify/templates/spec-template.md (sin cambios)
@@ -12,9 +14,10 @@ Sync Impact Report
 - Follow-up TODOs: none
 - History: 1.0.0 (2026-11-23) formalizada desde docs/constitution.md + ADR-003 con /speckit.constitution;
   1.1.0 (2026-11-23) incorpora ADR-004 antes de especificar la Feature 004;
-  1.2.0 (2026-11-29) incorpora ADR-005 antes de especificar el Hito 005 (triaje agéntico).
-- Bump rationale: el motor de reglas no se elimina ni se redefine de forma incompatible; pasa a ser baseline y
-  fallback detrás de un puerto y se añade un principio nuevo. El código vigente sigue cumpliendo ⇒ MINOR.
+  1.2.0 (2026-11-29) incorpora ADR-005 antes de especificar el Hito 005 (triaje agéntico);
+  1.3.0 (2026-12-06) incorpora ADR-006 antes de especificar el Hito 006 (evaluación de agentes).
+- Bump rationale: se añade un principio y se amplían prohibiciones existentes sin redefinir ninguno; el código
+  vigente sigue cumpliendo (los ruff.toml ya prohíben `mlflow`) ⇒ MINOR.
 -->
 
 # IncidentOps Constitution
@@ -38,10 +41,10 @@ LangGraph, LangChain, MCP ni almacenes vectoriales.
 - Clave de duplicados `<component>:<firma-del-síntoma>` calculada en el dominio.
 - Mismas entradas ⇒ mismas salidas: el tiempo de referencia siempre es inyectable.
 
-### II. Arquitectura Hexagonal estricta (ADR-003, ADR-005) — NO NEGOCIABLE
+### II. Arquitectura Hexagonal estricta (ADR-003, ADR-005, ADR-006) — NO NEGOCIABLE
 
-- `src/domain/`: sin imports de frameworks, HTTP, drivers de BD, ORMs, SDKs de LLM, orquestadores de agentes, MCP
-  ni de capas externas.
+- `src/domain/`: sin imports de frameworks, HTTP, drivers de BD, ORMs, SDKs de LLM, orquestadores de agentes, MCP,
+  librerías de evaluación (`mlflow`) ni de capas externas.
 - `src/application/`: `ports.py` (puertos `typing.Protocol`: `IncidentRepositoryPort`,
   `IncidentSemanticSearchPort`, `TriageClassifierPort`, entre otros) y `services.py` (`IncidentService`); solo
   stdlib + `src.domain`. `IncidentService` clasifica únicamente a través de `TriageClassifierPort`.
@@ -50,6 +53,8 @@ LangGraph, LangChain, MCP ni almacenes vectoriales.
   REST ↔ CLI ↔ MCP.
 - `src/adapters/outbound/`: implementaciones intercambiables de los puertos, seleccionadas por configuración
   (`DATABASE_URL`, credenciales del proveedor LLM).
+- `mlflow` MUST NOT importarse en `src/domain/`, `src/application/` ni `src/adapters/inbound/` (ADR-006): la
+  evaluación consume `src/` como cliente externo y nunca a la inversa.
 
 ### III. Especificación BDD y pruebas de aceptación obligatorias
 
@@ -69,8 +74,8 @@ aislado). Un hito solo se cierra con `uv run pytest -v` al 100 %.
 ### V. Verificación determinista y simplicidad
 
 - Fronteras hexagonales verificadas con Ruff (`TID251` banned-api, `TID252` `ban-relative-imports = "parents"`)
-  mediante `ruff.toml` jerárquicos en `src/domain/`, `src/application/` y `src/adapters/inbound/`:
-  `uv run ruff check src/` debe terminar en `All checks passed!`.
+  mediante `ruff.toml` jerárquicos en `src/domain/`, `src/application/` y `src/adapters/inbound/` (incluida la
+  prohibición de `mlflow`, ADR-006): `uv run ruff check src/` debe terminar en `All checks passed!`.
 - Artefactos concisos: sin requisitos inventados fuera de esta Constitución; YAGNI.
 
 ### VI. Clasificación con IA detrás de puertos con fallback determinista (ADR-005)
@@ -87,6 +92,24 @@ aislado). Un hito solo se cierra con `uv run pytest -v` al 100 %.
 - Pruebas automatizadas **100 % offline** con dobles de prueba para el LLM y la búsqueda semántica: ninguna prueba
   de `uv run pytest -v` requiere red, cuota ni `GEMINI_API_KEY`.
 
+### VII. Evaluación sistemática de agentes aislada del núcleo (ADR-006)
+
+- Todo código de evaluación (datasets *golden*, *scorers*, jueces LLM, *runners* y siembra de corpus) MUST residir en
+  `evals/`, fuera de `src/`; una feature de evaluación MUST NOT modificar archivos de `src/`.
+- Plataforma: MLflow 3 autohospedado (`mlflow.genai.evaluate`, `@scorer`, `make_judge`). Cada comparación MUST
+  registrarse como corridas nombradas dentro de un experimento dedicado (p. ej. *baseline* determinista vs. agente).
+- Las evaluaciones MUST ejecutarse contra contenedores dedicados del perfil `eval` de Docker Compose (`db-eval` +
+  `mlflow`). La siembra y el reinicio de corpus MUST ocurrir solo en `db-eval` (`EVAL_DATABASE_URL` con nombre
+  terminado en `_eval` y distinto de `DATABASE_URL`); la base operativa `db` nunca se altera.
+- Toda evaluación de agentes MUST combinar *scorers* deterministas sobre contratos estructurados (literales del
+  dominio, `strategy`, campos exactos) con LLM-as-a-Judge parametrizado por `GEMINI_JUDGE_MODEL` (URI
+  `gemini:/<modelo>`, por defecto `gemini-2.5-flash`). La detección de degradación silenciosa a
+  `heuristic_fallback` es obligatoria.
+- Los *scorers*, el juez y la carga de datasets MUST tener pruebas unitarias **100 % offline** en `tests/` (sin red,
+  sin Docker, sin servidor MLflow ni `GEMINI_API_KEY`; el juez solo se construye, nunca se invoca).
+- Los veredictos del juez LLM MUST auditarse periódicamente contra juicio humano sobre una muestra de casos antes de
+  usarse para aceptar o rechazar un cambio de modelo o de *prompt*.
+
 ## Restricciones Técnicas
 
 - Python ≥ 3.10 gestionado exclusivamente con `uv` (`uv add`, `uv sync`, `uv run`); `pyproject.toml` y `uv.lock`
@@ -96,6 +119,9 @@ aislado). Un hito solo se cierra con `uv run pytest -v` al 100 %.
   variables de entorno, nunca versionadas.
 - Runtime de contenedores (ADR-004): imagen `python:3.12-slim` con `uv` y Docker Compose con servicios `api` y `db`
   (`postgres:16-alpine`).
+- Evaluación (ADR-006): `mlflow` solo en `evals/`; servidor
+  `ghcr.io/mlflow/mlflow:v3.18.0` con *backend* SQLite en volumen y `db-eval` (pgvector) bajo `profiles: ["eval"]`;
+  `MLFLOW_TRACKING_URI`, `EVAL_DATABASE_URL` y `GEMINI_JUDGE_MODEL` por variables de entorno.
 
 ## Flujo de Desarrollo
 
@@ -111,4 +137,4 @@ registrada), aumento de versión semántica (MAJOR: se elimina/redefine un princ
 redacción) y actualización del Sync Impact Report. `/speckit.analyze` trata cualquier conflicto con un principio como
 CRÍTICO.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-29
+**Version**: 1.3.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-06

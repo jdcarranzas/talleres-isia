@@ -247,6 +247,8 @@ def test_build_dedup_rationale_judge_uses_gemini_uri_without_network() -> None:
     judge = build_dedup_rationale_judge(judge_model="gemini-2.5-flash")
     assert judge.name == "dedup_rationale_groundedness"
     assert judge.model == "gemini:/gemini-2.5-flash"
+    # And su media se registra como métrica de la corrida
+    assert judge.aggregations == ["mean"]
 
 
 def test_build_dedup_rationale_judge_reads_env_default(monkeypatch: pytest.MonkeyPatch) -> None:

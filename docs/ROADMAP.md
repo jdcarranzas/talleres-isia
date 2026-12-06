@@ -7,5 +7,6 @@
 | **H003** | Ciclo de vida, duplicados y SLA | Registrar los incidentes entrantes de forma persistente, avisar si ya existe otro equivalente abierto y auditar su SLA en cualquier instante. |
 | **H004** | Persistencia relacional dedicada y runtime en contenedores | Ejecutar el servicio de forma reproducible en contenedores con una base de datos relacional dedicada y un chequeo real de conectividad. |
 | **H005** | Triaje agéntico con respaldo determinista | Clasificar severidad, componente, equipo y clave de correlación con un agente inteligente que se apoya en incidentes históricos similares, conservando el motor de reglas como respaldo automático en REST, CLI y MCP. |
+| **H006** | Evaluación Sistemática de Agentes (Graders & Evals) | Disponer de una suite reproducible que compare cuantitativamente los clasificadores deterministas heredados frente a los agentes LangGraph en métricas exactas y calidad de justificación (LLM-as-a-Judge), sobre una plataforma de evaluación autohospedada en contenedores. |
 
 > El *cómo* (contratos, librerías, rutas) se decide en cada especificación, plan o ADR; este roadmap solo fija el *hacia dónde*.

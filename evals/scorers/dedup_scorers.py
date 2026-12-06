@@ -15,6 +15,8 @@ from mlflow.genai import scorer
 from mlflow.genai.judges import make_judge
 
 DEFAULT_JUDGE_MODEL = "gemini-2.5-flash"
+JUDGE_TIMEOUT_SECONDS = 900
+"""Límite por invocación del juez (MLflow usa 300 s por defecto; ver ``triage_scorers``)."""
 
 AGENT_STRATEGY = "langgraph_semantic_agent"
 SHORT_CIRCUIT_STRATEGY = "semantic_short_circuit"
@@ -114,10 +116,15 @@ Responde únicamente "yes" o "no".
 def build_dedup_rationale_judge(judge_model: Optional[str] = None):
     """Juez LLM ``dedup_rationale_groundedness`` (Gemini, por defecto ``gemini-2.5-flash``)."""
     model_name = (judge_model or os.environ.get("GEMINI_JUDGE_MODEL") or DEFAULT_JUDGE_MODEL).strip()
-    return make_judge(
+    judge = make_judge(
         name="dedup_rationale_groundedness",
         instructions=_JUDGE_INSTRUCTIONS,
         model=f"gemini:/{model_name}",
         feedback_value_type=Literal["yes", "no"],
         generate_rationale_first=True,
     )
+    # make_judge deja aggregations=[] con Literal["yes", "no"] (MLflow 3.18): sin esto la media
+    # del juez nunca se registra como métrica de la corrida.
+    judge.aggregations = ["mean"]
+    judge.timeout = JUDGE_TIMEOUT_SECONDS
+    return judge

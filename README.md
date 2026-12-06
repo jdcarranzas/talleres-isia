@@ -63,11 +63,27 @@ Get-Content .env | ForEach-Object {
 }
 ```
 
+## Evaluación de agentes (Hito 006, ADR-006)
+
+La suite `evals/` compara el motor de reglas (`triage_rules_baseline`) con el agente LangGraph
+(`triage_langgraph_agent`) sobre 10 casos golden. Mide `severity_exact_match`, `team_exact_match`,
+`domain_contract_and_strategy` y el juez LLM `triage_rationale_quality` (`gemini:/$GEMINI_JUDGE_MODEL`).
+Corre contra los contenedores del perfil `eval` y nunca toca la base operativa:
+
+```bash
+docker compose --profile eval up -d                                # db-eval :5433 + MLflow :5000
+uv run --env-file .env python -m evals.run_triage_eval --skip-judge  # solo métricas deterministas
+uv run --env-file .env python -m evals.run_triage_eval               # + juez LLM
+uv run --env-file .env python -m evals.calibrate_triage_judge        # calibración juez vs humano (κ)
+```
+
+Los resultados quedan en el experimento `incidentops-triage-evals` de http://localhost:5000.
+
 ## Mapa de artefactos
 
 - Operación del repositorio: [`AGENTS.md`](AGENTS.md) · Roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 - Constitución: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (oficial) y [`docs/constitution.md`](docs/constitution.md) (borrador manual)
-- Decisiones: [`docs/adr/`](docs/adr/) (ADR-001 a ADR-004, MADR estricto)
+- Decisiones: [`docs/adr/`](docs/adr/) (ADR-001 a ADR-006, MADR estricto)
 - Especificaciones: [`specs/`](specs/) · Skills: [`.opencode/skills/`](.opencode/skills/) · Bitácora: [`SDD_LOG.md`](SDD_LOG.md)
 
 Los entregables de la Semana 1 se conservan en `Entrega/` y `src/context_audit.py` / `src/incident_repository.py`.

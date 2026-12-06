@@ -209,7 +209,7 @@ def collect_run_reports(experiment_name: str, run_name: Optional[str] = None) ->
                 run_id=row["run_id"],
                 start_time=start.to_pydatetime() if hasattr(start, "to_pydatetime") else start,
                 metrics=metrics,
-                cases=[trace_to_case(trace) for trace in traces],
+                cases=[trace_to_case(trace) for trace in traces if trace.info.assessments],
             )
         )
     reports.sort(key=lambda r: r.run_name)
