@@ -36,8 +36,10 @@ FIXED_NOW = datetime(2026, 11, 20, 12, 0, tzinfo=BUSINESS_TZ)
 
 @pytest.fixture(autouse=True)
 def _offline_llm(monkeypatch) -> None:
-    """Suite 100 % offline (Constitución VI): ninguna prueba hereda credenciales reales."""
+    """Suite 100 % offline (Constitución VI): ninguna prueba hereda credenciales ni trazabilidad."""
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("MLFLOW_TRACING_ENABLED", raising=False)
+    monkeypatch.delenv("INCIDENTOPS_MCP_READONLY", raising=False)
 
 
 @pytest.fixture

@@ -24,6 +24,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
+from src.adapters.outbound.observability import configure_mlflow_tracing
 from src.application.ports import IncidentRepositoryPort, IncidentSemanticSearchPort
 from src.domain.models import (
     VALID_SCOPES,
@@ -117,6 +118,7 @@ class LangGraphTriageAgent:
         request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
         structured_llm: Optional[Any] = None,
     ) -> None:
+        configure_mlflow_tracing()
         self._semantic_store = semantic_store
         self._repository = repository
         self._chat_model = chat_model or os.environ.get("GEMINI_MODEL") or DEFAULT_CHAT_MODEL

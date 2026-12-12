@@ -315,5 +315,6 @@ def test_mcp_tools_create_incident_and_search_similar(monkeypatch: pytest.Monkey
         "status",
         "similarity_score",
         "snippet",
+        "untrusted_content_warning",
     }
     assert 0.0 <= match["similarity_score"] <= 1.0

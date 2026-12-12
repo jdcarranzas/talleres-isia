@@ -38,6 +38,10 @@ class IncidentNotFoundError(LookupError):
     """El incidente solicitado no existe (API -> 404, CLI -> código de salida 1)."""
 
 
+class RepositoryNotConfiguredError(RuntimeError):
+    """El caso de uso necesita persistencia y no se inyectó un ``IncidentRepositoryPort``."""
+
+
 @dataclass(frozen=True)
 class ActiveIncidentItem:
     incident_id: str
@@ -103,7 +107,9 @@ class IncidentService:
     @property
     def repository(self) -> IncidentRepositoryPort:
         if self._repository is None:
-            raise RuntimeError("Este caso de uso requiere un IncidentRepositoryPort configurado.")
+            raise RepositoryNotConfiguredError(
+                "Este caso de uso requiere un IncidentRepositoryPort configurado."
+            )
         return self._repository
 
     # --- Hito 001 --------------------------------------------------------------

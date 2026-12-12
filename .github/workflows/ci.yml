@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "entregable-*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12" # la misma del Dockerfile
+
+      - name: Instalar dependencias (falla si uv.lock está desactualizado)
+        run: uv sync --locked
+
+      - name: Estilo y fronteras hexagonales (Ruff, TID251)
+        run: uv run ruff check src/ evals/ tests/
+
+      - name: Pruebas offline y cobertura mínima de 80 %
+        run: uv run pytest -v --cov=src/domain --cov=src/application --cov-report=term-missing --cov-fail-under=80
+
+      - name: Validar docker-compose.yml
+        run: docker compose --profile eval config -q

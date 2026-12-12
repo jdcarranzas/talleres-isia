@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 from typing import Optional
 
+from src.adapters.outbound.observability import configure_mlflow_tracing
 from src.application.ports import IncidentRepositoryPort
 from src.application.services import IncidentService
 
@@ -48,6 +49,7 @@ def create_incident_service(database_url: Optional[str] = None) -> IncidentServi
     - PostgreSQL con ``GEMINI_API_KEY`` -> ``PgVectorIncidentSemanticStore`` compartido por
       ``LangGraphTriageAgent`` y ``LangGraphDuplicateDetector`` (ADR-005).
     """
+    configure_mlflow_tracing()
     url = resolve_database_url(database_url)
     repository = create_repository(url)
     from src.adapters.outbound.langgraph_duplicate_detector import HeuristicDuplicateDetector
