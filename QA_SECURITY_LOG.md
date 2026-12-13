@@ -102,7 +102,7 @@ Los `S608` **no eran explotables**: solo se interpolaban constantes del código 
 | `docker compose --profile eval config -q` | Código 0 |
 
 - La prueba omitida requiere `POSTGRES_TEST_URL`. Los 2 `xfailed` son defectos conocidos del motor de reglas: "venció hace N días" y "Bad Gateway (HTTP 502)".
-- Ejecución local en Windows con Python 3.13. CI usa Ubuntu con Python 3.12 y **todavía no ha corrido con estos cambios**.
+- Ejecución local en Windows con Python 3.13. En GitHub Actions (Ubuntu, Python 3.12) los mismos pasos pasaron con el commit `6da946a`: 317 pruebas y 89.08 % de cobertura ([ejecución 49140770564](https://github.com/jdcarranzas/talleres-isia/actions/runs/49140770564)).
 
 ## 5. Informe de Revisión Humana sobre Código y Pruebas Generadas por IA
 
