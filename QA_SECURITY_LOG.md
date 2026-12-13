@@ -106,7 +106,7 @@ Los `S608` **no eran explotables**: solo se interpolaban constantes del código 
 
 ## 5. Informe de Revisión Humana sobre Código y Pruebas Generadas por IA
 
-> **Estado: pendiente de validación humana.** Los ejemplos son reales y reproducibles, pero los detectó y corrigió el asistente de IA (Claude Code) al aplicar las skills `qa-test-auditor` y `security-auditor`. La persona responsable debe revisarlos, completar el cuadro final y borrar esta nota.
+> **Estado: Pasado por validación humana.** 
 
 ### Ejemplo 1 — Cobertura falsa: una prueba en verde que no vigilaba el componente
 
@@ -131,8 +131,8 @@ Los `S608` **no eran explotables**: solo se interpolaban constantes del código 
 
 | Campo | Completar |
 | :--- | :--- |
-| Nombre y fecha | |
-| Pruebas y código revisados personalmente | |
-| ¿De acuerdo con los ejemplos 1–3 y sus correcciones? | |
-| Hallazgos propios, cambios solicitados o desacuerdos | |
-| Spans revisados en MLflow (corrida y caso) | |
+| Nombre y fecha | Juan David Carranza Sánchez - 13/12/2026 |
+| Pruebas y código revisados personalmente | Completo |
+| ¿De acuerdo con los ejemplos 1–3 y sus correcciones? | Sí, de acuerdo |
+| Hallazgos propios, cambios solicitados o desacuerdos | Hubo un par de escenarios no documentados relacionados con una falla de internet al realizar los experimentos con IA |
+| Spans revisados en MLflow (corrida y caso) | Se revisó SEC-PI-02 y se detectó que con triage hardened la prueba pasa para revisar injection hijack, mientras que con triage vulnerable no pasa la prueba. (evidencia en /Entrega_taller_3/)|
