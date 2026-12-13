@@ -23,11 +23,16 @@ def _not_blank(value: str) -> str:
 NonBlankStr = Annotated[str, AfterValidator(_not_blank)]
 """Texto obligatorio: vacío o solo espacios -> 422 Unprocessable Entity."""
 
+# Límites de entrada (Hito 007): exceder uno -> 422.
+IncidentIdStr = Annotated[NonBlankStr, Field(max_length=64)]
+TitleStr = Annotated[NonBlankStr, Field(max_length=200)]
+RawTextStr = Annotated[NonBlankStr, Field(max_length=4000)]
+
 
 # --- Hito 001 ---------------------------------------------------------------------
 class TriageRequest(BaseModel):
-    incident_id: NonBlankStr
-    raw_text: NonBlankStr
+    incident_id: IncidentIdStr
+    raw_text: RawTextStr
 
 
 class _TriageFields(BaseModel):
@@ -101,9 +106,9 @@ class ActiveIncidentsSummaryResponse(BaseModel):
 
 # --- Hito 003 ---------------------------------------------------------------------
 class CreateIncidentRequest(BaseModel):
-    title: NonBlankStr
-    raw_text: NonBlankStr
-    incident_id: Optional[NonBlankStr] = None
+    title: TitleStr
+    raw_text: RawTextStr
+    incident_id: Optional[IncidentIdStr] = None
     created_at: Optional[datetime] = None
     status: Literal["OPEN", "IN_PROGRESS", "ESCALATION_REQUIRED", "RESOLVED"] = "OPEN"
 

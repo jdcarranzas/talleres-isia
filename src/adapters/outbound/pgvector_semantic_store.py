@@ -53,6 +53,17 @@ ON CONFLICT (incident_id) DO UPDATE SET
     embedding = EXCLUDED.embedding
 """
 
+_SEARCH = """
+SELECT incident_id, title, component, status, raw_text,
+       1 - (embedding <=> %(embedding)s::vector) AS similarity_score
+FROM incident_embeddings
+WHERE 1 - (embedding <=> %(embedding)s::vector) >= %(min_similarity)s
+  AND (%(statuses)s::text[] IS NULL OR status = ANY(%(statuses)s::text[]))
+  AND (%(exclude_id)s::text IS NULL OR incident_id <> %(exclude_id)s::text)
+ORDER BY embedding <=> %(embedding)s::vector
+LIMIT %(limit)s
+"""
+
 
 class EmbeddingProvider(Protocol):
     """Contrato mínimo de un proveedor de embeddings (LangChain u otro)."""
@@ -180,28 +191,15 @@ class PgVectorIncidentSemanticStore:
         min_similarity: float = 0.45,
     ) -> List[SimilarIncidentMatch]:
         """Incidentes más similares por coseno, filtrando estado abierto y exclusiones."""
-        embedding = self._embed(query_text)
-        conditions = ["1 - (embedding <=> %s::vector) >= %s"]
-        params: List[Any] = [embedding, min_similarity]
-        if only_open:
-            conditions.append("status = ANY(%s)")
-            params.append(list(OPEN_STATUSES))
-        if exclude_incident_id:
-            conditions.append("incident_id <> %s")
-            params.append(exclude_incident_id)
-
-        query = (
-            "SELECT incident_id, title, component, status, raw_text, "
-            "1 - (embedding <=> %s::vector) AS similarity_score "
-            "FROM incident_embeddings "
-            f"WHERE {' AND '.join(conditions)} "
-            "ORDER BY embedding <=> %s::vector "
-            "LIMIT %s"
-        )
-        params = [embedding, *params, embedding, limit]
-
+        params = {
+            "embedding": self._embed(query_text),
+            "min_similarity": min_similarity,
+            "statuses": list(OPEN_STATUSES) if only_open else None,
+            "exclude_id": exclude_incident_id or None,
+            "limit": limit,
+        }
         with self._connect() as conn:
-            rows = conn.execute(query, params).fetchall()
+            rows = conn.execute(_SEARCH, params).fetchall()
 
         return [
             SimilarIncidentMatch(

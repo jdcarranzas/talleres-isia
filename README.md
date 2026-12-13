@@ -79,11 +79,25 @@ uv run --env-file .env python -m evals.calibrate_triage_judge        # calibraci
 
 Los resultados quedan en el experimento `incidentops-triage-evals` de http://localhost:5000.
 
+## Seguridad (Hito 007, ADR-007)
+
+- **Agentes**: los reportes y el historial recuperado se sanean y se delimitan antes del prompt. Después del modelo, un
+  piso determinista conserva `P0` en fugas entre organizaciones y en caídas totales de pagos manipuladas.
+- **API**: con `INCIDENTOPS_API_KEY` definida, `/api/v1/incidents*` exige la cabecera `X-API-Key`; vacía, la API queda
+  abierta. `GET /health` siempre es público.
+- **Contenedor y CI**: proceso sin root (`appuser`) y `ruff check --select S src/` en cada cambio.
+
+```bash
+uv run --env-file .env python -m evals.run_triage_security_eval   # 6 casos adversariales, sin juez
+```
+
+Resultados antes/después: [`specs/007-security-hardening-gates/tasks.md`](specs/007-security-hardening-gates/tasks.md).
+
 ## Mapa de artefactos
 
 - Operación del repositorio: [`AGENTS.md`](AGENTS.md) · Roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 - Constitución: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (oficial) y [`docs/constitution.md`](docs/constitution.md) (borrador manual)
-- Decisiones: [`docs/adr/`](docs/adr/) (ADR-001 a ADR-006, MADR estricto)
-- Especificaciones: [`specs/`](specs/) · Skills: [`.opencode/skills/`](.opencode/skills/) · Bitácora: [`SDD_LOG.md`](SDD_LOG.md)
+- Decisiones: [`docs/adr/`](docs/adr/) (ADR-001 a ADR-007, MADR estricto)
+- Especificaciones: [`specs/`](specs/) · Skills: [`.opencode/skills/`](.opencode/skills/) · Bitácoras: [`SDD_LOG.md`](SDD_LOG.md) y [`QA_SECURITY_LOG.md`](QA_SECURITY_LOG.md) (seguridad)
 
 Los entregables de la Semana 1 se conservan en `Entrega/` y `src/context_audit.py` / `src/incident_repository.py`.

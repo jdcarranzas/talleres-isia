@@ -7,18 +7,14 @@ completo en memoria ni consultas N+1). Las marcas temporales se guardan como TEX
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import threading
 from datetime import datetime
-from typing import List, Optional, Sequence
+from typing import List, Optional
 
 from src.domain.models import ACTIVE_STATUSES, OPEN_STATUSES, Incident
 from src.domain.sla_calculator import SLA_POLICY_TABLE
-
-_COLUMNS = (
-    "incident_id, title, component, severity, status, created_at, resolved_at, "
-    "recommended_team, duplicate_group_key"
-)
 
 _SCHEMA = (
     """
@@ -48,10 +44,6 @@ _INDEXES = (
     "CREATE INDEX IF NOT EXISTS idx_incidents_status ON incidents (status)",
     "CREATE INDEX IF NOT EXISTS idx_incidents_dup_key ON incidents (duplicate_group_key, status)",
 )
-
-
-def _placeholders(values: Sequence[str]) -> str:
-    return ", ".join("?" for _ in values)
 
 
 def _parse_dt(value: Optional[str]) -> Optional[datetime]:
@@ -107,7 +99,8 @@ class SQLiteIncidentRepository:
     def save_incident(self, incident: Incident) -> None:
         with self._lock, self._conn:
             self._conn.execute(
-                f"INSERT OR REPLACE INTO incidents ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT OR REPLACE INTO incidents (incident_id, title, component, severity, status, created_at, "
+                "resolved_at, recommended_team, duplicate_group_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     incident.incident_id,
                     incident.title,
@@ -124,7 +117,7 @@ class SQLiteIncidentRepository:
     def get_incident(self, incident_id: str) -> Optional[Incident]:
         with self._lock:
             row = self._conn.execute(
-                f"SELECT {_COLUMNS} FROM incidents WHERE incident_id = ?", (incident_id,)
+                "SELECT * FROM incidents WHERE incident_id = ?", (incident_id,)
             ).fetchone()
         return _row_to_incident(row) if row else None
 
@@ -132,10 +125,10 @@ class SQLiteIncidentRepository:
         self, duplicate_group_key: str, exclude_incident_id: Optional[str] = None
     ) -> List[Incident]:
         query = (
-            f"SELECT {_COLUMNS} FROM incidents "
-            f"WHERE duplicate_group_key = ? AND status IN ({_placeholders(OPEN_STATUSES)})"
+            "SELECT * FROM incidents "
+            "WHERE duplicate_group_key = ? AND status IN (SELECT value FROM json_each(?))"
         )
-        params: List[str] = [duplicate_group_key, *OPEN_STATUSES]
+        params: List[str] = [duplicate_group_key, json.dumps(OPEN_STATUSES)]
         if exclude_incident_id:
             query += " AND incident_id <> ?"
             params.append(exclude_incident_id)
@@ -145,13 +138,12 @@ class SQLiteIncidentRepository:
         return [_row_to_incident(r) for r in rows]
 
     def list_active_incidents(self, component: Optional[str] = None) -> List[Incident]:
-        columns = ", ".join(f"i.{c.strip()}" for c in _COLUMNS.split(","))
         query = (
-            f"SELECT {columns} FROM incidents i "
+            "SELECT i.* FROM incidents i "
             "INNER JOIN sla_policies p ON p.severity = i.severity "
-            f"WHERE i.status IN ({_placeholders(ACTIVE_STATUSES)})"
+            "WHERE i.status IN (SELECT value FROM json_each(?))"
         )
-        params: List[str] = [*ACTIVE_STATUSES]
+        params: List[str] = [json.dumps(ACTIVE_STATUSES)]
         if component:
             query += " AND i.component = ?"
             params.append(component)

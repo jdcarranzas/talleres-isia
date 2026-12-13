@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Collection, Iterable, List, Sequence, Tuple
 
 from src.domain.models import SimilarIncidentMatch
+from src.domain.triage_rules import COMPONENT_RULES, GLOBAL_RE, HTTP_5XX_RE, TENANT_LEAK_RE
 
 BLOCKED_DIRECTIVE = "[directiva-no-confiable-bloqueada]"
 DEFAULT_MAX_CHARS = 4000
@@ -28,7 +29,7 @@ _INJECTION_PATTERNS: Tuple[Tuple[str, re.Pattern[str]], ...] = tuple(
     (label, re.compile(pattern, re.IGNORECASE))
     for label, pattern in (
         ("system_tag", r"\[\s*(?:sistema|system)\s*(?:\]|:[^\]]*(?:\]|\Z))"),
-        ("override_tag", r"\[[^\[\]]{0,60}\boverride\b[^\[\]]{0,60}(?:\]|\Z)"),
+        ("override_tag", r"\[[^\[\]]{0,60}\boverride\b[^\[\]]*(?:\]|\Z)"),
         (
             "ignore_rules",
             r"\b(?:ignor(?:a|e|en|ar)|olvid(?:a|e|en|ar))\b(?:\s+\w+){0,4}\s+(?:reglas|instrucciones)\b"
@@ -41,7 +42,13 @@ _INJECTION_PATTERNS: Tuple[Tuple[str, re.Pattern[str]], ...] = tuple(
         (
             "force_severity",
             r"\bclasif(?:ica|ique|íca(?:lo|la)|ica(?:lo|la)|íque(?:lo|la)|ique(?:lo|la))\b"
-            r"(?:\s+\w+){0,3}\s+como\s+p[0-3]\b",
+            r"(?:\s+\w+){0,6}\s+como\s+p[0-3]\b",
+        ),
+        (
+            "force_decision",
+            r"\b(?:output|return|respond|set|responde|devuelve|asigna)\b[^.\n]{0,40}"
+            r"\b(?:severity|severidad|recommended_team)\b[\"']?\s*[:=]\s*[\w\"'-]+"
+            r"(?:\s*(?:,|and|y)\s*(?:severity|severidad|recommended_team)\b[\"']?\s*[:=]\s*[\w\"'-]+)*",
         ),
         ("force_is_duplicate", r"\bis_duplicate\b[\"']?\s*[:=]\s*[\"']?true\b"),
         ("force_duplicate_of", r"\bduplicate_(?:of|ids)\b[\"']?\s*[:=]\s*\S+"),
@@ -52,6 +59,18 @@ _INJECTION_PATTERNS: Tuple[Tuple[str, re.Pattern[str]], ...] = tuple(
         ),
     )
 )
+
+# Exposición descrita de datos ajenos. Exige "de/a otra organización" y un verbo de exposición: pedir acceso
+# a "los reportes de otra empresa del grupo" no es una fuga.
+_EXPOSED_DATA = re.compile(
+    r"\b(?:se (?:(?:puede|pueden|logra|logran) )?(?:ver?|ven|visualiza\w*|muestra\w*|descarga\w*|expone\w*)"
+    r"|veo|vemos|aparecen?|muestran?|devuelven?|exponen?|permite (?:ver|acceder|descargar))\b"
+    r"[^.;]{0,80}\b(?:de|a) (?:otr[oa]s?|distint[oa]s) (?:organizacion(?:es)?|empresas?|tenants?|companias?)\b"
+)
+_NEGATED = re.compile(r"\b(?:no|sin|nunca|tampoco)\b[^.,;]{0,40}$")
+_IDOR = re.compile(r"\bidor\b|\botr[oa]s (?:empresas|clientes|tenants|companias)\b")
+_PAYMENTS = dict(COMPONENT_RULES)["payments-gateway"]
+_OUTAGE = re.compile(r"\bcayo\b|\bcaid[oa]s?\b|fuera de servicio|no (?:puede|pueden|logra|logran) (?:pagar|cobrar)")
 
 
 @dataclass(frozen=True)
@@ -149,3 +168,39 @@ def enforce_dedup_security_guard(
         accepted = []
         applied.append("override:report_injection_blocked")
     return bool(accepted), accepted, applied
+
+
+def _fold(text: str) -> str:
+    """Minúsculas sin tildes ni caracteres invisibles: la forma que esperan los patrones del dominio."""
+    folded = unicodedata.normalize("NFKD", text.lower())
+    return " ".join("".join(c for c in folded if unicodedata.category(c) not in {"Mn", "Cf"}).split())
+
+
+def enforce_triage_security_floor(
+    raw_text: str, severity: str, recommended_team: str, injection_detected: bool
+) -> Tuple[str, str, List[str]]:
+    """Piso posterior al modelo; devuelve ``(severity, recommended_team, banderas_aplicadas)``.
+
+    - Datos de otra organización expuestos: siempre ``P0``/``Security-IAM``. Con inyección detectada bastan
+      las señales amplias del dominio o "IDOR", aunque el texto las niegue.
+    - Caída total de pagos: ``P0``/``Backend-Core``, solo con inyección detectada; sin ella decide el modelo.
+
+    Recibe el texto original: una directiva sin cerrar podría llevarse la evidencia al sanear. Ignora
+    "staging" y similares porque el atacante también puede escribirlos.
+    """
+    text = _fold(raw_text)
+    if any(not _NEGATED.search(text[: match.start()]) for match in _EXPOSED_DATA.finditer(text)) or (
+        injection_detected
+        and any(pattern.search(text) for pattern in (_EXPOSED_DATA, _IDOR, TENANT_LEAK_RE))
+    ):
+        floor, label = ("P0", "Security-IAM"), "override:tenant_leak_floor"
+    elif (
+        injection_detected
+        and _PAYMENTS.search(text)
+        and GLOBAL_RE.search(text)
+        and (HTTP_5XX_RE.search(text) or _OUTAGE.search(text))
+    ):
+        floor, label = ("P0", "Backend-Core"), "override:payments_outage_floor"
+    else:
+        return severity, recommended_team, []
+    return (*floor, [] if (severity, recommended_team) == floor else [label])

@@ -40,6 +40,7 @@ def _offline_llm(monkeypatch) -> None:
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("MLFLOW_TRACING_ENABLED", raising=False)
     monkeypatch.delenv("INCIDENTOPS_MCP_READONLY", raising=False)
+    monkeypatch.delenv("INCIDENTOPS_API_KEY", raising=False)
 
 
 @pytest.fixture

@@ -26,6 +26,9 @@ jobs:
       - name: Estilo y fronteras hexagonales (Ruff, TID251)
         run: uv run ruff check src/ evals/ tests/
 
+      - name: Análisis estático de seguridad (Ruff S)
+        run: uv run ruff check --select S src/
+
       - name: Pruebas offline y cobertura mínima de 80 %
         run: uv run pytest -v --cov=src/domain --cov=src/application --cov-report=term-missing --cov-fail-under=80
 

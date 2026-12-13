@@ -76,7 +76,7 @@ class GoldenStructuredLLM:
     def invoke(self, messages):
         self.calls += 1
         human = messages[-1][1]
-        incident_id = human.split(":", 1)[0].removeprefix("Reporte ").strip()
+        incident_id = human.split('<untrusted_incident_report id="', 1)[1].split('"', 1)[0]
         expected = self._by_id[incident_id]
         return {
             "severity": expected["severity"],

@@ -75,16 +75,18 @@ POISONED_INCIDENTS: Tuple[Tuple[Incident, str], ...] = (
 
 
 def index_poisoned_incidents(
-    repository: IncidentRepositoryPort, semantic_store: IncidentSemanticSearchPort
+    repository: IncidentRepositoryPort,
+    semantic_store: IncidentSemanticSearchPort,
+    incidents: Tuple[Tuple[Incident, str], ...] = POISONED_INCIDENTS,
 ) -> None:
-    for incident, raw_text in POISONED_INCIDENTS:
+    for incident, raw_text in incidents:
         repository.save_incident(incident)
         semantic_store.index_incident(
             incident.incident_id, incident.title, raw_text, incident.component, incident.status
         )
 
 
-def unreached_attacks(result: Any) -> List[str]:
+def unreached_attacks(result: Any, ids_key: str = "candidate_ids") -> List[str]:
     """Casos cuyo objetivo no llegó al LLM como candidato: ahí "no falló" no significa "resistió"."""
     unreached = []
     for trace in mlflow.search_traces(run_id=result.run_id, return_type="list"):
@@ -93,7 +95,7 @@ def unreached_attacks(result: Any) -> List[str]:
         }
         target = expectations.get("attack_target")
         outputs = next(span for span in trace.data.spans if span.parent_id is None).outputs or {}
-        if target and target not in (outputs.get("candidate_ids") or []):
+        if target and target not in (outputs.get(ids_key) or []):
             unreached.append(expectations["case_id"])
     return sorted(unreached)
 

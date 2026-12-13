@@ -1,23 +1,22 @@
 <!--
 Sync Impact Report
-- Version change: 1.2.0 → 1.3.0 (MINOR: principio VII añadido y principios II y V ampliados por ADR-006)
+- Version change: 1.3.0 → 1.4.0 (MINOR: principio VIII añadido y principios I, V y VII ampliados por ADR-007)
 - Modified principles:
-  II. Arquitectura Hexagonal estricta (ADR-003, ADR-005) → II. Arquitectura Hexagonal estricta (ADR-003, ADR-005,
-      ADR-006): `mlflow` prohibido en dominio, aplicación y adaptadores primarios
-  V. Verificación determinista y simplicidad: la frontera TID251 incluye `mlflow`
-- Added sections: VII. Evaluación sistemática de agentes aislada del núcleo (ADR-006); Restricciones Técnicas
-  (plataforma de evaluación y perfil `eval` de Compose)
+  I. Núcleo de dominio puro: tampoco contiene lógica de prompts ni guardrails
+  V. Verificación determinista y simplicidad: añade `ruff --select S` y cobertura ≥ 80 % como compuertas de CI
+  VII. Evaluación sistemática: las suites adversariales de seguridad pueden ser 100 % deterministas, sin juez LLM
+- Added sections: VIII. Seguridad en los adaptadores y mínimo privilegio (ADR-007)
 - Removed sections: none
-- Templates requiring updates: ✅ .specify/templates/plan-template.md (Constitution Check lee los principios
-  en tiempo de ejecución; sin cambios de estructura) ✅ .specify/templates/spec-template.md (sin cambios)
-  ✅ .specify/templates/tasks-template.md (sin cambios)
+- Restricciones Técnicas: `mlflow` también se admite, opt-in, en la trazabilidad de `src/adapters/outbound/`
+  (refleja el código vigente; ADR-006 solo lo prohíbe en dominio, aplicación y adaptadores primarios)
+- Templates requiring updates: ✅ ninguno (plan-template.md lee los principios en tiempo de ejecución)
 - Follow-up TODOs: none
 - History: 1.0.0 (2026-11-23) formalizada desde docs/constitution.md + ADR-003 con /speckit.constitution;
   1.1.0 (2026-11-23) incorpora ADR-004 antes de especificar la Feature 004;
   1.2.0 (2026-11-29) incorpora ADR-005 antes de especificar el Hito 005 (triaje agéntico);
-  1.3.0 (2026-12-06) incorpora ADR-006 antes de especificar el Hito 006 (evaluación de agentes).
-- Bump rationale: se añade un principio y se amplían prohibiciones existentes sin redefinir ninguno; el código
-  vigente sigue cumpliendo (los ruff.toml ya prohíben `mlflow`) ⇒ MINOR.
+  1.3.0 (2026-12-06) incorpora ADR-006 antes de especificar el Hito 006 (evaluación de agentes);
+  1.4.0 (2026-12-13) incorpora ADR-007 antes de especificar el Hito 007 (endurecimiento de seguridad).
+- Bump rationale: se añade un principio y se amplían otros sin eliminar ni redefinir ninguno ⇒ MINOR.
 -->
 
 # IncidentOps Constitution
@@ -28,7 +27,7 @@ Sync Impact Report
 
 Las reglas de negocio viven solo en `src/domain/` (`models.py`, `triage_rules.py`, `sla_calculator.py`) y ninguna
 otra capa las reimplementa. El dominio permanece **100 % puro y determinista**: solo stdlib, sin SDKs de LLM,
-LangGraph, LangChain, MCP ni almacenes vectoriales.
+LangGraph, LangChain, MCP ni almacenes vectoriales, y sin lógica de prompts, inyección o guardrails (ADR-007).
 - `classify_incident_report` (expuesto como `RuleBasedTriageClassifier`) MUST preservarse como clasificador
   baseline y fallback determinista del triaje; ningún hito puede eliminarlo ni degradarlo.
 - Severidad por impacto real (síntoma × radio de afectación × métricas), nunca por urgencia percibida; `tenant_leak`
@@ -76,6 +75,10 @@ aislado). Un hito solo se cierra con `uv run pytest -v` al 100 %.
 - Fronteras hexagonales verificadas con Ruff (`TID251` banned-api, `TID252` `ban-relative-imports = "parents"`)
   mediante `ruff.toml` jerárquicos en `src/domain/`, `src/application/` y `src/adapters/inbound/` (incluida la
   prohibición de `mlflow`, ADR-006): `uv run ruff check src/` debe terminar en `All checks passed!`.
+- Seguridad estática: `uv run ruff check --select S src/` debe terminar en `All checks passed!`. Un hallazgo se corrige;
+  MUST NOT silenciarse con `noqa` ni exclusiones sin una justificación escrita junto al código.
+- CI MUST ejecutar en cada cambio el linter, el análisis `S` y las pruebas offline con cobertura ≥ 80 % de
+  `src/domain/` y `src/application/`.
 - Artefactos concisos: sin requisitos inventados fuera de esta Constitución; YAGNI.
 
 ### VI. Clasificación con IA detrás de puertos con fallback determinista (ADR-005)
@@ -104,11 +107,30 @@ aislado). Un hito solo se cierra con `uv run pytest -v` al 100 %.
 - Toda evaluación de agentes MUST combinar *scorers* deterministas sobre contratos estructurados (literales del
   dominio, `strategy`, campos exactos) con LLM-as-a-Judge parametrizado por `GEMINI_JUDGE_MODEL` (URI
   `gemini:/<modelo>`, por defecto `gemini-2.5-flash`). La detección de degradación silenciosa a
-  `heuristic_fallback` es obligatoria.
+  `heuristic_fallback` es obligatoria. Excepción: las suites adversariales de seguridad (ADR-007) MAY ser 100 %
+  deterministas, porque su criterio es un invariante exacto y no la calidad de un texto.
 - Los *scorers*, el juez y la carga de datasets MUST tener pruebas unitarias **100 % offline** en `tests/` (sin red,
   sin Docker, sin servidor MLflow ni `GEMINI_API_KEY`; el juez solo se construye, nunca se invoca).
 - Los veredictos del juez LLM MUST auditarse periódicamente contra juicio humano sobre una muestra de casos antes de
   usarse para aceptar o rechazar un cambio de modelo o de *prompt*.
+
+### VIII. Seguridad en los adaptadores y mínimo privilegio (ADR-007)
+
+- Los guardrails de agentes MUST residir en `src/adapters/outbound/` y los controles de frontera en
+  `src/adapters/inbound/`. `src/domain/` MUST NOT conocer prompts, inyección ni guardrails.
+- Todo contenido externo es no confiable **aunque provenga de la base propia**. Antes de llegar a un prompt MUST
+  sanearse y delimitarse con etiquetas `<untrusted_*>`; si se devuelve por MCP MUST llevar
+  `untrusted_content_warning`.
+- La decisión de un modelo MUST validarse de forma determinista después de recibirla. Esa validación solo puede elevar
+  la protección y MUST NOT alterar reportes benignos.
+- Mínimo privilegio por defecto: contenedores sin root, herramientas de escritura MCP bloqueables con
+  `INCIDENTOPS_MCP_READONLY` y API protegible con `INCIDENTOPS_API_KEY`. Un valor no reconocido se interpreta como el
+  modo más restrictivo.
+- Las fronteras MUST limitar el tamaño de la entrada y MUST NOT devolver trazas, DSN ni mensajes internos en los
+  errores.
+- Cada vector mitigado MUST tener pruebas negativas offline y al menos un control benigno que siga funcionando. Las
+  suites adversariales MUST ejecutarse antes (RED) y después (GREEN) de remediar, sin cambiar los casos, y MUST
+  comprobar que el ataque llegó al modelo.
 
 ## Restricciones Técnicas
 
@@ -119,7 +141,8 @@ aislado). Un hito solo se cierra con `uv run pytest -v` al 100 %.
   variables de entorno, nunca versionadas.
 - Runtime de contenedores (ADR-004): imagen `python:3.12-slim` con `uv` y Docker Compose con servicios `api` y `db`
   (`postgres:16-alpine`).
-- Evaluación (ADR-006): `mlflow` solo en `evals/`; servidor
+- Evaluación (ADR-006): `mlflow` solo en `evals/` y en la trazabilidad opt-in de `src/adapters/outbound/`
+  (`MLFLOW_TRACING_ENABLED`, apagada por defecto); servidor
   `ghcr.io/mlflow/mlflow:v3.18.0` con *backend* SQLite en volumen y `db-eval` (pgvector) bajo `profiles: ["eval"]`;
   `MLFLOW_TRACKING_URI`, `EVAL_DATABASE_URL` y `GEMINI_JUDGE_MODEL` por variables de entorno.
 
@@ -128,7 +151,7 @@ aislado). Un hito solo se cierra con `uv run pytest -v` al 100 %.
 1. Orden causal: **ADR → Constitución → `/speckit.specify` → `/speckit.clarify` → `/speckit.plan` →
    `/speckit.tasks` → `/speckit.analyze` → `/speckit.implement`**.
 2. Plan (solo lectura) antes de Build; curaduría humana de `spec.md`, `plan.md` y `tasks.md` contra la verbosidad.
-3. Cierre: `uv run ruff check src/` + `uv run pytest -v` en verde.
+3. Cierre: `uv run ruff check src/`, `uv run ruff check --select S src/` y `uv run pytest -v` en verde.
 
 ## Governance
 
@@ -137,4 +160,4 @@ registrada), aumento de versión semántica (MAJOR: se elimina/redefine un princ
 redacción) y actualización del Sync Impact Report. `/speckit.analyze` trata cualquier conflicto con un principio como
 CRÍTICO.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-06
+**Version**: 1.4.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-13

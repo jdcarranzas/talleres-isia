@@ -10,3 +10,6 @@ venv/
 .ruff_cache/
 incidentops.db
 docker_evidence.txt
+mlruns/
+mlartifacts/
+.coverage

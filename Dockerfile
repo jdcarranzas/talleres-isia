@@ -20,8 +20,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 COPY data ./data
 
-RUN useradd --create-home --uid 10001 incidentops && chown -R incidentops /app
-USER incidentops
+RUN useradd --create-home --uid 10001 appuser && chown -R appuser /app
+USER appuser
 
 EXPOSE 8000
 
