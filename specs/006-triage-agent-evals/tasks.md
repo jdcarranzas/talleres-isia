@@ -43,7 +43,7 @@ description: "Tareas para 006-triage-agent-evals"
 - [x] T014 [US5] Registrar la media de ambos jueces (`aggregations=["mean"]`) y trazear `predict_fn` en `run_triage_eval.py` y `run_dedup_eval.py`; `inspect_eval` ignora trazas sin evaluaciones
 - [x] T015 [US4] Rúbrica v2 de `triage_rationale_quality` (enrutamiento, C1–C5, ejemplos sintéticos) con `JUDGE_RUBRIC_VERSION` registrado como parámetro
 - [x] T016 [US6] Escenario 6 + `evals/datasets/triage_judge_calibration.json` + `evals/calibrate_triage_judge.py` (matriz 2×2, κ, aborto ante errores del juez)
-- [x] T017 [US6] Recalibrar la rúbrica v2 sobre las salidas congeladas y documentar la matriz, el acuerdo y κ en `EVALS_LOG.md`
+- [x] T017 [US6] Recalibrar la rúbrica v2 sobre las salidas congeladas y documentar la matriz, el acuerdo y κ en `docs/bitacoras/EVALS_LOG.md`
 
 > Seguimiento fuera de esta feature (sin consumir más cuota de Gemini en el hito): relanzar `run_dedup_eval`/`run_triage_eval` con las correcciones y calibrar `--rubric v1` con el mismo modelo juez que la v2.
 

@@ -1,103 +1,77 @@
 # IncidentOps
 
-Servicio Python gestionado con [`uv`](https://docs.astral.sh/uv/) para **triaje determinista de reportes**, **SLA en horario hábil** y **ciclo de vida de incidentes** (registro, duplicados abiertos, auditoría de SLA), construido con **Arquitectura Hexagonal** y **Spec-Driven Development** (GitHub Spec Kit + OpenCode).
+Incident triage, business-hours SLA and incident lifecycle service, with a deterministic rule engine at its core and an
+optional LangGraph agent on top. Python 3.12, FastAPI, PostgreSQL + pgvector, MCP.
 
-Curso: *Ingeniería de Software Asistida por IA (ISIA)* — Semana 2.
+Versión en español: [`docs/README.es.md`](docs/README.es.md).
 
-## Inicio rápido
+## What it is
+
+IncidentOps receives free-text incident reports and returns a severity, a component and a responsible team. It also registers
+incidents, detects open duplicates and audits SLA compliance in business hours.
+
+| Capability | REST | CLI |
+| :--- | :--- | :--- |
+| Triage | `POST /api/v1/incidents/triage` | `triage` |
+| Active incidents summary | `GET /api/v1/incidents/summary` | `summary` |
+| Register + duplicate detection | `POST /api/v1/incidents` | `create` |
+| SLA audit | `GET /api/v1/incidents/{id}/sla` | `sla` |
+| Health | `GET /health` | `health` |
+
+The same use cases are exposed to agents through an MCP server over stdio (`uv run incidentops-mcp`).
+
+The code follows a hexagonal architecture: `src/domain` is pure standard library, `src/application` holds ports and services,
+and `src/adapters` holds FastAPI, Typer, MCP, SQLite, PostgreSQL and LangGraph. Ruff enforces the boundaries.
+
+## Why
+
+An LLM can read messy reports better than rules, but it can also be wrong or manipulated. This project explores how to use one
+without giving up control:
+
+- **The service works without an LLM.** With no `GEMINI_API_KEY`, or when the agent fails, triage falls back to the rule engine.
+- **Measure before trusting.** Golden and adversarial datasets compare the rule engine with the agent, and the LLM judge is
+  calibrated against human verdicts.
+- **Guardrails around the model.** Untrusted text is sanitised and delimited before the prompt, and a deterministic floor keeps
+  `P0` for the most critical cases whatever the model answers.
+- **Decisions are recorded** as ADRs in [`docs/adr/`](docs/adr/).
+
+## How to run
+
+Requires [`uv`](https://docs.astral.sh/uv/); Docker for the PostgreSQL setup.
 
 ```bash
 uv sync
-uv run ruff check src/
-uv run pytest -v
-uv run python -m src.adapters.inbound.cli triage --incident-id INC-1001 --raw-text "HTTP 502 Bad Gateway en todas las transacciones de la pasarela de pagos"
+uv run python -m src.adapters.inbound.cli triage --incident-id INC-1001 --raw-text "HTTP 502 Bad Gateway on every payment"
 uv run uvicorn --factory src.adapters.inbound.api.app:create_app --port 8000   # http://localhost:8000/docs
-uv run incidentops-mcp                                                           # servidor MCP (stdio)
-docker compose up --build                                                        # api + PostgreSQL 16
+docker compose up --build                                                      # api + PostgreSQL 16
 ```
 
-| Interfaz | REST | CLI |
-| :--- | :--- | :--- |
-| Triaje (H001) | `POST /api/v1/incidents/triage` | `triage` |
-| Resumen activos (H002) | `GET /api/v1/incidents/summary` | `summary` |
-| Registro + duplicados (H003) | `POST /api/v1/incidents` | `create` |
-| Auditoría SLA (H003) | `GET /api/v1/incidents/{id}/sla` | `sla` |
-| Salud (H004) | `GET /health` | `health` |
+Configuration is read from environment variables, listed in [`.env.example`](.env.example). Without `DATABASE_URL` the service
+uses in-memory SQLite. With `INCIDENTOPS_API_KEY` set, `/api/v1/incidents*` requires the `X-API-Key` header.
 
-## Servidor MCP
-
-`uv run incidentops-mcp` arranca el adaptador primario MCP sobre **stdio**: el canal estándar de
-salida queda reservado al protocolo JSON-RPC y los diagnósticos van al canal de error. Expone
-`triage_incident`, `create_incident`, `get_active_incidents_summary`, `evaluate_incident_sla` y
-`check_health`, todos delegando en `IncidentService` y seleccionando la persistencia con
-`DATABASE_URL`.
-
-Configuración del cliente MCP (la del `opencode.json` del repositorio):
-
-```json
-{
-  "mcp": {
-    "incidentops": {
-      "type": "local",
-      "enabled": true,
-      "command": ["uv", "run", "--no-sync", "python", "-m", "src.adapters.inbound.mcp_server"],
-      "environment": {
-        "DATABASE_URL": "{env:DATABASE_URL}",
-        "GEMINI_API_KEY": "{env:GEMINI_API_KEY}",
-        "GEMINI_MODEL": "{env:GEMINI_MODEL}",
-        "GEMINI_EMBEDDING_MODEL": "{env:GEMINI_EMBEDDING_MODEL}"
-      }
-    }
-  }
-}
-```
-
-Exporte las variables de `.env` en la shell desde la que arranca opencode; si `DATABASE_URL` llega
-vacía, la persistencia cae en `sqlite:///:memory:`. En PowerShell:
-
-```powershell
-Get-Content .env | ForEach-Object {
-  if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') {
-    Set-Item -Path "Env:$($matches[1])" -Value $matches[2].Trim()
-  }
-}
-```
-
-## Evaluación de agentes (Hito 006, ADR-006)
-
-La suite `evals/` compara el motor de reglas (`triage_rules_baseline`) con el agente LangGraph
-(`triage_langgraph_agent`) sobre 10 casos golden. Mide `severity_exact_match`, `team_exact_match`,
-`domain_contract_and_strategy` y el juez LLM `triage_rationale_quality` (`gemini:/$GEMINI_JUDGE_MODEL`).
-Corre contra los contenedores del perfil `eval` y nunca toca la base operativa:
+## How it's tested
 
 ```bash
-docker compose --profile eval up -d                                # db-eval :5433 + MLflow :5000
-uv run --env-file .env python -m evals.run_triage_eval --skip-judge  # solo métricas deterministas
-uv run --env-file .env python -m evals.run_triage_eval               # + juez LLM
-uv run --env-file .env python -m evals.calibrate_triage_judge        # calibración juez vs humano (κ)
+uv run ruff check .                 # lint and hexagonal boundaries
+uv run ruff check --select S src/   # static security rules
+uv run pytest                       # BDD acceptance tests, fully offline
 ```
 
-Los resultados quedan en el experimento `incidentops-triage-evals` de http://localhost:5000.
-
-## Seguridad (Hito 007, ADR-007)
-
-- **Agentes**: los reportes y el historial recuperado se sanean y se delimitan antes del prompt. Después del modelo, un
-  piso determinista conserva `P0` en fugas entre organizaciones y en caídas totales de pagos manipuladas.
-- **API**: con `INCIDENTOPS_API_KEY` definida, `/api/v1/incidents*` exige la cabecera `X-API-Key`; vacía, la API queda
-  abierta. `GET /health` siempre es público.
-- **Contenedor y CI**: proceso sin root (`appuser`) y `ruff check --select S src/` en cada cambio.
+No test and no CI job calls a real LLM. The evals that use the agent or the LLM judge are run by hand:
 
 ```bash
-uv run --env-file .env python -m evals.run_triage_security_eval   # 6 casos adversariales, sin juez
+docker compose --profile eval up -d                                  # eval database + MLflow
+uv run --env-file .env python -m evals.run_triage_eval --skip-judge  # deterministic metrics only
+uv run --env-file .env python -m evals.run_triage_eval               # + LLM judge
 ```
 
-Resultados antes/después: [`specs/007-security-hardening-gates/tasks.md`](specs/007-security-hardening-gates/tasks.md).
+Latest manual reports: [triage](evals/triage_report.md) and [duplicates](evals/dedup_report.md).
 
-## Mapa de artefactos
+## Project status
 
-- Operación del repositorio: [`AGENTS.md`](AGENTS.md) · Roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md)
-- Constitución: [`.specify/memory/constitution.md`](.specify/memory/constitution.md) (oficial) y [`docs/constitution.md`](docs/constitution.md) (borrador manual)
-- Decisiones: [`docs/adr/`](docs/adr/) (ADR-001 a ADR-007, MADR estricto)
-- Especificaciones: [`specs/`](specs/) · Skills: [`.opencode/skills/`](.opencode/skills/) · Bitácoras: [`SDD_LOG.md`](SDD_LOG.md) y [`QA_SECURITY_LOG.md`](QA_SECURITY_LOG.md) (seguridad)
+Working project, built for the course *Ingeniería de Software Asistida por IA (ISIA)* and now being moved to a shared quality
+standard (profile `service`); see [`docs/historias/`](docs/historias/).
 
-Los entregables de la Semana 1 se conservan en `Entrega/` y `src/context_audit.py` / `src/incident_repository.py`.
+- Course deliverables: release [`isia-entregas`](../../releases/tag/isia-entregas). Submitted commit: tag `isia-entrega`.
+- Work logs, in Spanish: [`docs/bitacoras/`](docs/bitacoras/). Roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- Operating manual for people and agents: [`AGENTS.md`](AGENTS.md).

@@ -15,9 +15,6 @@ __pycache__
 specs
 docs
 tests
-Entrega
-Entrega.zip
-Entrega_taller_2
 *.md
 Dockerfile
 docker-compose.yml

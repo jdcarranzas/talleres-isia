@@ -22,7 +22,7 @@
 - Q: ¿Cómo se ejecuta rápido y sin juez? → A: Con `--skip-judge` solo corren las 3 métricas deterministas. Sin `GEMINI_API_KEY`, o con un entorno de evaluación inseguro, el runner termina con código `2` y un mensaje en `stderr`, sin crear corridas.
 - Q: ¿Qué se prueba automáticamente? → A: Todo de forma 100 % offline: el dataset, las métricas deterministas, la construcción del juez (sin invocarlo) y una corrida comparativa completa con `--skip-judge` sobre un almacén MLflow local temporal, con dobles de prueba para la siembra, la búsqueda semántica y el modelo del agente.
 
-### Session 2026-12-06 (post-auditoría de calibración, `EVALS_LOG.md`)
+### Session 2026-12-06 (post-auditoría de calibración, `docs/bitacoras/EVALS_LOG.md`)
 
 - Q: ¿Por qué no aparecía la media del juez en las corridas? → A: Con `feedback_value_type=Literal["yes", "no"]`, `make_judge` (MLflow 3.18) crea el juez con `aggregations=[]`, así que no se agregaba. Ambos jueces (`triage_rationale_quality` y `dedup_rationale_groundedness`) fijan ahora `aggregations=["mean"]` y registran `<juez>/mean`.
 - Q: ¿Por qué las trazas de los agentes mostraban la llamada cruda a Gemini? → A: `evaluate` activa el autologging y, al ver que `predict_fn` ya produce spans (los del SDK `google-genai`), no lo envuelve. Los runners trazean `predict_fn` explícitamente, así que cada caso tiene `predict_fn` como raíz y las llamadas al LLM y a los embeddings quedan como spans hijos.

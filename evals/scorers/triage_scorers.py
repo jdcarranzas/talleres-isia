@@ -94,7 +94,7 @@ def domain_contract_and_strategy(outputs: dict, expectations: dict) -> Feedback:
 
 JUDGE_RUBRIC_VERSION = "v2"
 """v1 (2026-12-06): 3 criterios; exigía justificar el equipo sin dar el enrutamiento del dominio.
-v2 (2026-12-06, auditoría EVALS_LOG.md): tabla de enrutamiento, equipo implícito admitido,
+v2 (2026-12-06, auditoría docs/bitacoras/EVALS_LOG.md): tabla de enrutamiento, equipo implícito admitido,
 coherencia interna con los campos estructurados, lista de verificación C1–C5 y 2 ejemplos sintéticos."""
 
 
