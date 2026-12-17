@@ -51,12 +51,12 @@ van a `estandar` (D2).
 ## IO-04 · `justfile`, Dockerfile e imagen
 
 **Criterios de aceptación**
-- [ ] `justfile` con `check` = hygiene, format, lint (Ruff con las reglas actuales + `--select S src/`), types, test (cobertura
+- [x] `justfile` con `check` = hygiene, format, lint (Ruff con las reglas actuales + `--select S src/`), types, test (cobertura
       ≥ 80 % en `domain` + `application`, como hoy) y `regression` (IO-05). `just check` corre igual en Windows y Linux.
-- [ ] Dockerfile multi-stage, base `python:3.12-slim` **fijada por digest**, uv fijado en la versión del estándar, usuario no
+- [x] Dockerfile multi-stage, base `python:3.12-slim` **fijada por digest**, uv fijado en la versión del estándar, usuario no
       root, `HEALTHCHECK` contra `/health`.
-- [ ] `docker compose --profile eval config -q` sigue validándose (dentro de `hygiene` o `regression`).
-- [ ] Trivy local sobre la imagen: 0 vulnerabilidades críticas con arreglo disponible, o el PR las lista con su plan.
+- [x] `docker compose --profile eval config -q` sigue validándose (dentro de `hygiene` o `regression`).
+- [x] Trivy local sobre la imagen: 0 vulnerabilidades críticas con arreglo disponible, o el PR las lista con su plan.
 
 **Depende de:** IO-03.
 

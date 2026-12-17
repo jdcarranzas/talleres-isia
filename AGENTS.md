@@ -25,9 +25,11 @@ data/sample_incidents.json
 ## Comandos
 
 ```bash
-uv sync                                   # instala dependencias (incluye dev: pytest, httpx, ruff)
+uv sync                                   # instala dependencias (incluye dev: pytest, httpx, ruff, pyright)
+just check                                # todo lo que corre el CI: hygiene, format, lint, types, test y regression (usa Docker)
 uv run ruff check src/                    # fronteras hexagonales (TID251/TID252) -> All checks passed!
 uv run ruff check --select S src/         # seguridad estática (sin noqa) -> All checks passed!
+uv run pyright                            # tipos: estricto en domain/application, básico en el resto de src/
 uv run pytest -v                          # aceptación BDD de los hitos 001-007 (100 % offline)
 uv run python -m src.domain.triage_rules  # demo del motor de triaje
 uv run python -m src.domain.sla_calculator
@@ -54,5 +56,5 @@ uv run --env-file .env python -m evals.calibrate_triage_judge [--rubric v1|v2]  
 2. Flujo SDD: ADR (skill `adr-writer`) → `/speckit.constitution` → `/speckit.specify` → `/speckit.clarify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.analyze` → `/speckit.implement`.
 3. Respeta las capas (skill `hexagonal-architecture`) y escribe escenarios/pruebas con la skill `bdd-acceptance`.
 4. Dependencias solo con `uv add` / `uv add --dev`; nunca `pip install`.
-5. Un cambio está terminado solo con `uv run ruff check src/`, `uv run ruff check --select S src/` y `uv run pytest -v` en verde.
+5. Un cambio está terminado solo con `just check` en verde (incluye Ruff, Ruff `S`, pyright y los tests).
 6. No reescribas ADRs aceptados; emite uno nuevo que los reemplace.
