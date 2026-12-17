@@ -1,36 +1,16 @@
-name: CI
-
+# Gates de ci-standard (STANDARD.md §3), perfil service. En local: `just check`.
+name: ci
 on:
-  push:
-    branches: [main, "entregable-*"]
+  push: { branches: [main] }
   pull_request:
-    branches: [main]
-
+  workflow_dispatch:
 permissions:
   contents: read
-
+  packages: write # publish sube la imagen a GHCR (solo en main)
 jobs:
-  quality-gate:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          python-version: "3.12" # la misma del Dockerfile
-
-      - name: Instalar dependencias (falla si uv.lock está desactualizado)
-        run: uv sync --locked
-
-      - name: Estilo y fronteras hexagonales (Ruff, TID251)
-        run: uv run ruff check src/ evals/ tests/
-
-      - name: Análisis estático de seguridad (Ruff S)
-        run: uv run ruff check --select S src/
-
-      - name: Pruebas offline y cobertura mínima de 80 %
-        run: uv run pytest -v --cov=src/domain --cov=src/application --cov-report=term-missing --cov-fail-under=80
-
-      - name: Validar docker-compose.yml
-        run: docker compose --profile eval config -q
+  ci:
+    uses: jdcarranzas/ci-standard/.github/workflows/python.yml@v1
+    with:
+      profile: service
+      coverage-min: 80 # domain + application, ver [tool.coverage.run]
+    secrets: inherit
