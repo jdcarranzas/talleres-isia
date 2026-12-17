@@ -34,7 +34,7 @@ def configure_mlflow_tracing(
     if experiment_name:
         mlflow.set_experiment(experiment_name)
     if not _autolog_configured:
-        mlflow.langchain.autolog(log_traces=True, silent=True)
+        mlflow.langchain.autolog(log_traces=True, silent=True)  # type: ignore[attr-defined]  # módulo perezoso de mlflow
         _autolog_configured = True
 
 

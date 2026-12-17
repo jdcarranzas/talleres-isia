@@ -42,9 +42,9 @@ van a `estandar` (D2).
 ## IO-03 · Tipos
 
 **Criterios de aceptación**
-- [ ] pyright como dependencia de desarrollo; **estricto** en `src/domain` y `src/application`, básico en el resto de `src/`.
-- [ ] Se corrige el error actual (literal de estado en `domain`/`application`) sin cambiar comportamiento.
-- [ ] 0 errores con la configuración final; los `# type: ignore` llevan motivo.
+- [x] pyright como dependencia de desarrollo; **estricto** en `src/domain` y `src/application`, básico en el resto de `src/`.
+- [x] Se corrige el error actual (literal de estado en `domain`/`application`) sin cambiar comportamiento.
+- [x] 0 errores con la configuración final; los `# type: ignore` llevan motivo.
 
 **Depende de:** IO-02.
 

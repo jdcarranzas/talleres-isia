@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import threading
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, LiteralString, Optional, Sequence
 
 import psycopg
-from psycopg.rows import dict_row
+from psycopg.rows import DictRow, dict_row
 
 from src.domain.models import ACTIVE_STATUSES, OPEN_STATUSES, Incident
 from src.domain.sla_calculator import SLA_POLICY_TABLE
@@ -68,8 +68,10 @@ class PostgresIncidentRepository:
         self._schema_ready = False
         self._lock = threading.Lock()
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self.database_url, row_factory=dict_row, connect_timeout=self._connect_timeout)
+    def _connect(self) -> psycopg.Connection[DictRow]:
+        return psycopg.Connection[DictRow].connect(
+            self.database_url, row_factory=dict_row, connect_timeout=self._connect_timeout
+        )
 
     def _ensure_schema(self) -> None:
         if self._schema_ready:
@@ -90,7 +92,7 @@ class PostgresIncidentRepository:
                     )
             self._schema_ready = True
 
-    def _fetch_all(self, query: str, params: Sequence[Any]) -> List[Incident]:
+    def _fetch_all(self, query: LiteralString, params: Sequence[Any]) -> List[Incident]:
         self._ensure_schema()
         with self._connect() as conn:
             rows = conn.execute(query, params).fetchall()
@@ -152,6 +154,6 @@ class PostgresIncidentRepository:
         try:
             with self._connect() as conn:
                 row = conn.execute("SELECT 1 AS ok").fetchone()
-            return bool(row) and row["ok"] == 1
+            return row is not None and row["ok"] == 1
         except psycopg.Error:
             return False

@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Protocol, Sequence
 
 import psycopg
 from pgvector.psycopg import register_vector
-from psycopg.rows import dict_row
+from psycopg.rows import DictRow, dict_row
 
 from src.domain.models import OPEN_STATUSES, IncidentStatus, SimilarIncidentMatch
 
@@ -72,7 +72,7 @@ class EmbeddingProvider(Protocol):
         """Vector del texto de consulta."""
         ...
 
-    def embed_documents(self, texts: Sequence[str]) -> Sequence[Sequence[float]]:
+    def embed_documents(self, texts: List[str]) -> Sequence[Sequence[float]]:
         """Vectores de los documentos a indexar."""
         ...
 
@@ -135,13 +135,15 @@ class PgVectorIncidentSemanticStore:
                 conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
                 conn.commit()
                 register_vector(conn)
-                conn.execute(_DDL_TABLE)
+                conn.execute(_DDL_TABLE)  # type: ignore[arg-type]  # f-string con una constante entera
                 conn.execute(_DDL_INDEX)
             self._schema_ready = True
 
-    def _connect(self) -> psycopg.Connection:
+    def _connect(self) -> psycopg.Connection[DictRow]:
         self._ensure_schema()
-        conn = psycopg.connect(self._dsn, row_factory=dict_row, connect_timeout=self._connect_timeout)
+        conn = psycopg.Connection[DictRow].connect(
+            self._dsn, row_factory=dict_row, connect_timeout=self._connect_timeout
+        )
         register_vector(conn)
         return conn
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Dict, Iterable, List, Optional, Pattern, Tuple
+from typing import Dict, FrozenSet, Iterable, List, Optional, Pattern, Tuple
 
 from src.domain.models import (
     SEVERITY_RANK,
@@ -262,7 +262,7 @@ def classify_incident_report(incident_id: str, raw_text: str) -> TriageResult:
     )
 
 
-KNOWN_COMPONENTS: frozenset = frozenset(COMPONENT_TEAM)
+KNOWN_COMPONENTS: FrozenSet[str] = frozenset(COMPONENT_TEAM)
 """Componentes válidos para cualquier clasificador (incluye ``unclassified``)."""
 
 
@@ -312,7 +312,7 @@ def _snippet(raw_text: str, size: int = 45) -> str:
     return raw_text[:size] + "..." if len(raw_text) > size else raw_text
 
 
-def run_triage(incidents: List[dict]) -> List[DuplicateGroup]:
+def run_triage(incidents: List[Dict[str, str]]) -> List[DuplicateGroup]:
     header = f"{'ID':<10} | {'Sev.':<5} | {'Equipo':<13} | {'duplicate_group_key':<34} | Extracto del Reporte"
     separator = "-" * 125
     print(header)
@@ -344,7 +344,7 @@ def run_triage(incidents: List[dict]) -> List[DuplicateGroup]:
     return groups
 
 
-SAMPLE_INCIDENTS: List[dict] = [
+SAMPLE_INCIDENTS: List[Dict[str, str]] = [
     {
         "id": "INC-1001",
         "raw_text": "URGENTE: El gateway de pagos devuelve HTTP 502 Bad Gateway en todas las transacciones con tarjeta de crédito desde hace 12 minutos. Ningún comercio puede cobrar.",
