@@ -63,13 +63,13 @@ van a `estandar` (D2).
 ## IO-05 · `just regression`: Postgres real y evals deterministas
 
 **Criterios de aceptación**
-- [ ] La receta levanta el servicio `db` de `docker-compose.yml` (PostgreSQL 16 + pgvector), corre
+- [x] La receta levanta el servicio `db` de `docker-compose.yml` (PostgreSQL 16 + pgvector), corre
       `POSTGRES_TEST_URL=… pytest -k postgres` y lo apaga siempre, falle o no.
-- [ ] Evals **sin LLM ni juez**: motor de reglas sobre `evals/datasets/triage_golden.json` y la suite adversarial de triaje
+- [x] Evals **sin LLM ni juez**: motor de reglas sobre `evals/datasets/triage_golden.json` y la suite adversarial de triaje
       (V1), con MLflow en un directorio local temporal. Cada métrica tiene un umbral mínimo fijo en el repo; bajar de él falla.
-- [ ] Al terminar escribe `metrics.extra.json` con `evals` (cada métrica determinista con su `dataset`) y, como dato de una corrida
+- [x] Al terminar escribe `metrics.extra.json` con `evals` (cada métrica determinista con su `dataset`) y, como dato de una corrida
       manual, el κ de la calibración del juez si existe el reporte versionado (con `dataset` que lo diga).
-- [ ] Ninguna variable `GEMINI_*` en el entorno de la receta; un test lo verifica.
+- [x] Ninguna variable `GEMINI_*` en el entorno de la receta; un test lo verifica.
 
 **Depende de:** IO-04.
 
