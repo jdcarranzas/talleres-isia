@@ -13,7 +13,7 @@ src/
 │   └── outbound/      # sqlite/postgres repos, pgvector store, langgraph_{duplicate_detector,triage_agent}.py, agent_guardrails.py, observability.py, factory.py
 ├── context_audit.py        # Utilidad heredada de Semana 1 (auditoría de tokens)
 └── incident_repository.py  # Benchmark heredado de Semana 1 (anti-patrón N+1, solo referencia)
-evals/                 # Evals MLflow 3 fuera del núcleo (ADR-006): datasets/, scorers/, run_{dedup,triage}[_security]_eval.py, seed_corpus.py
+evals/                 # Evals MLflow 3 fuera del núcleo (ADR-006): datasets/, scorers/, run_{dedup,triage}[_security]_eval.py, run_regression.py (sin LLM, umbrales fijos), seed_corpus.py
 tests/                 # test_spec_00N_*.py, test_week4_*.py y test_week5_*.py: aceptación BDD 1:1 con specs/
 specs/                 # 001 (manual), 002–006 y 007-security-hardening-gates (Spec Kit: spec.md, plan.md, tasks.md)
 docs/                  # ROADMAP.md, constitution.md (borrador manual), adr/ (MADR), bitacoras/, historias/, README.es.md
@@ -29,6 +29,7 @@ uv sync                                   # instala dependencias (incluye dev: p
 just check                                # todo lo que corre el CI: hygiene, format, lint, types, test y regression (usa Docker)
 uv run ruff check src/                    # fronteras hexagonales (TID251/TID252) -> All checks passed!
 uv run ruff check --select S src/         # seguridad estática (sin noqa) -> All checks passed!
+just regression                           # PostgreSQL real en un contenedor temporal + evals sin LLM; escribe metrics.extra.json
 uv run pyright                            # tipos: estricto en domain/application, básico en el resto de src/
 uv run pytest -v                          # aceptación BDD de los hitos 001-007 (100 % offline)
 uv run python -m src.domain.triage_rules  # demo del motor de triaje

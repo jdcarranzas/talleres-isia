@@ -57,6 +57,10 @@ just check   # everything CI verifies: hygiene, format, lint, types, test, regre
 just test    # only the BDD acceptance tests, fully offline (coverage of domain + application >= 80 %)
 ```
 
+`just regression` runs the PostgreSQL tests against a throwaway container and the deterministic evals (rule engine on the
+golden set, triage without LLM on the adversarial set). It fails if any metric drops below its threshold in
+[`evals/run_regression.py`](evals/run_regression.py).
+
 No test and no CI job calls a real LLM. The evals that use the agent or the LLM judge are run by hand:
 
 ```bash

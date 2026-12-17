@@ -35,6 +35,7 @@ test:
 security:
     uv run ruff check --select S src/
 
-# Seguridad estática y validez de docker-compose.yml
+# Seguridad estática, docker-compose.yml válido, PostgreSQL real y evals deterministas; escribe metrics.extra.json
 regression: security
     docker compose --profile eval config -q
+    uv run python -m evals.run_regression

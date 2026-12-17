@@ -13,3 +13,4 @@ docker_evidence.txt
 mlruns/
 mlartifacts/
 .coverage
+metrics.extra.json
