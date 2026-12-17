@@ -19,7 +19,7 @@ from typing import Dict, List, Tuple
 try:
     import tiktoken
 except ImportError:
-    tiktoken = None  # type: ignore[assignment]
+    tiktoken = None  # type: ignore[assignment]  # dependencia opcional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 

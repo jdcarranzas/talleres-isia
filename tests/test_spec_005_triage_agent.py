@@ -80,7 +80,7 @@ class InMemoryHistory:
                         doc["incident_id"],
                         doc["title"],
                         doc["component"],
-                        doc["status"],  # type: ignore[arg-type]
+                        doc["status"],  # type: ignore[arg-type]  # literal del corpus de prueba
                         score,
                         doc["raw_text"][:160],
                     )

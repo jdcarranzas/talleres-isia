@@ -85,7 +85,7 @@ class InMemorySemanticStore:
                     incident_id=doc["incident_id"],
                     title=doc["title"],
                     component=doc["component"],
-                    status=doc["status"],  # type: ignore[arg-type]
+                    status=doc["status"],  # type: ignore[arg-type]  # literal del corpus de prueba
                     similarity_score=score,
                     snippet=doc["raw_text"][:160],
                 )

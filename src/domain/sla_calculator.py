@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone, tzinfo
 from typing import Dict, List
 
-from src.domain.models import Incident, SLAEvaluation, SLARule, SeverityLevel
+from src.domain.models import Incident, IncidentStatus, SLAEvaluation, SLARule, SeverityLevel
 
 # ---------------------------------------------------------------------------
 # Política de SLA
@@ -160,7 +160,7 @@ class _DemoCase:
     expected_elapsed: int
     expected_breached: bool = False
     expected_escalation: bool = False
-    status: str = "OPEN"  # "RESOLVED" usa end_time como resolved_at
+    status: IncidentStatus = "OPEN"  # "RESOLVED" usa end_time como resolved_at
 
 
 def _nov(day: int, hour: int, minute: int = 0, second: int = 0) -> datetime:

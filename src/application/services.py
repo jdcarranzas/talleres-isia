@@ -177,7 +177,7 @@ class IncidentService:
             title=clean_title,
             component=triage.component,
             severity=triage.severity,
-            status=status,  # type: ignore[arg-type]
+            status=status,  # type: ignore[arg-type]  # validado contra VALID_STATUSES
             created_at=moment,
             resolved_at=moment if status == "RESOLVED" else None,
             recommended_team=triage.recommended_team,

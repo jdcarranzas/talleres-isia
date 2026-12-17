@@ -22,7 +22,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import replace
-from typing import Any, List, Optional, Tuple, TypedDict
+from typing import Any, Dict, List, Optional, Required, Tuple, TypedDict, cast
 
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, StateGraph
@@ -106,8 +106,8 @@ class TriageDecision(BaseModel):
 class TriageAgentState(TypedDict, total=False):
     """Estado tipado del grafo de triaje."""
 
-    incident_id: str
-    raw_text: str
+    incident_id: Required[str]
+    raw_text: Required[str]
     similar: List[SimilarIncidentMatch]
     result: Optional[TriageResult]
     fallback_reason: str
@@ -161,7 +161,7 @@ class LangGraphTriageAgent:
         return builder.compile()
 
     # --- Nodos -------------------------------------------------------------------
-    def _retrieve_similar_incidents(self, state: TriageAgentState) -> TriageAgentState:
+    def _retrieve_similar_incidents(self, state: TriageAgentState) -> Dict[str, Any]:
         if self._semantic_store is None:
             return {"similar": []}
         try:
@@ -182,7 +182,7 @@ class LangGraphTriageAgent:
                 unique.append(match)
         return {"similar": unique[:SIMILAR_LIMIT]}
 
-    def _reason_triage(self, state: TriageAgentState) -> TriageAgentState:
+    def _reason_triage(self, state: TriageAgentState) -> Dict[str, Any]:
         if not os.environ.get("GEMINI_API_KEY"):
             return {"fallback_reason": "falta GEMINI_API_KEY"}
         try:
@@ -198,7 +198,7 @@ class LangGraphTriageAgent:
     def _route_after_reasoning(state: TriageAgentState) -> str:
         return "end" if state.get("result") is not None else "fallback_rule_based"
 
-    def _fallback_rule_based(self, state: TriageAgentState) -> TriageAgentState:
+    def _fallback_rule_based(self, state: TriageAgentState) -> Dict[str, Any]:
         return {"result": self._fallback(state, state.get("fallback_reason", "sin veredicto"))}
 
     # --- Apoyo -------------------------------------------------------------------
@@ -319,11 +319,11 @@ class LangGraphTriageAgent:
             rationale += f"; referencias históricas: {', '.join(ids)}"
         return TriageResult(
             incident_id=state["incident_id"],
-            severity=severity,  # type: ignore[arg-type]
+            severity=severity,  # type: ignore[arg-type]  # validado arriba (VALID_SEVERITIES)
             component=component,
-            recommended_team=team,  # type: ignore[arg-type]
-            symptom_category=symptom,  # type: ignore[arg-type]
-            impact_scope=scope,  # type: ignore[arg-type]
+            recommended_team=team,  # type: ignore[arg-type]  # validado arriba (VALID_TEAMS)
+            symptom_category=symptom,  # type: ignore[arg-type]  # validado arriba (VALID_SYMPTOMS)
+            impact_scope=scope,  # type: ignore[arg-type]  # validado arriba (VALID_SCOPES)
             rationale=rationale,
             symptom_signature=signature,
             strategy=STRATEGY_AGENT,
@@ -340,5 +340,5 @@ class LangGraphTriageAgent:
             return self._fallback(state, f"grafo de triaje falló ({type(exc).__name__})")
         result = final.get("result")
         if result is None:
-            return self._fallback(final, "grafo sin veredicto")
+            return self._fallback(cast(TriageAgentState, final), "grafo sin veredicto")
         return result

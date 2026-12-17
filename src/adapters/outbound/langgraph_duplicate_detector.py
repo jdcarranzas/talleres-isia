@@ -14,7 +14,7 @@ fallback heurístico sin romper el registro del incidente.
 from __future__ import annotations
 
 import os
-from typing import List, Optional, Tuple, TypedDict
+from typing import Any, Dict, List, Optional, Required, Tuple, TypedDict
 
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, StateGraph
@@ -67,10 +67,10 @@ class _DuplicateVerdict(BaseModel):
 class DuplicateDetectionState(TypedDict, total=False):
     """Estado tipado del grafo de detección de duplicados."""
 
-    incident_id: str
-    title: str
-    raw_text: str
-    duplicate_group_key: str
+    incident_id: Required[str]
+    title: Required[str]
+    raw_text: Required[str]
+    duplicate_group_key: Required[str]
     candidates: List[SimilarIncidentMatch]
     retrieval_failed: bool
     result: Optional[DuplicateDetectionResult]
@@ -144,7 +144,7 @@ class LangGraphDuplicateDetector:
         return builder.compile()
 
     # --- Nodos -------------------------------------------------------------------
-    def _retrieve_candidates(self, state: DuplicateDetectionState) -> DuplicateDetectionState:
+    def _retrieve_candidates(self, state: DuplicateDetectionState) -> Dict[str, Any]:
         query = f"{state['title']}\n{state['raw_text']}"
         try:
             candidates = list(
@@ -190,7 +190,7 @@ class LangGraphDuplicateDetector:
             return "end"
         return "verify_duplicates"
 
-    def _verify_duplicates(self, state: DuplicateDetectionState) -> DuplicateDetectionState:
+    def _verify_duplicates(self, state: DuplicateDetectionState) -> Dict[str, Any]:
         candidates = state.get("candidates", [])
         if not os.environ.get("GEMINI_API_KEY"):
             return {"result": self._heuristic_result(state, "Falta GEMINI_API_KEY; ")}
@@ -230,11 +230,11 @@ class LangGraphDuplicateDetector:
         )
         return {"result": result}
 
-    def _fallback_heuristic(self, state: DuplicateDetectionState) -> DuplicateDetectionState:
+    def _fallback_heuristic(self, state: DuplicateDetectionState) -> Dict[str, Any]:
         return {"result": self._heuristic_result(state, "Store semántico no disponible; ")}
 
     # --- Apoyo -------------------------------------------------------------------
-    def _verifier(self):
+    def _verifier(self) -> Any:
         if self._structured_verifier is None:
             llm = ChatGoogleGenerativeAI(
                 model=self._chat_model,
