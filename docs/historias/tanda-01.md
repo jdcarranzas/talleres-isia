@@ -88,13 +88,14 @@ van a `estandar` (D2).
 ## IO-07 · Adopción de `ci-standard@v1`
 
 **Criterios de aceptación**
-- [ ] `.github/workflows/ci.yml` se reemplaza por el `ci.yml` corto de `STANDARD.md` §3 con `profile: service`,
+- [x] `.github/workflows/ci.yml` se reemplaza por el `ci.yml` corto de `STANDARD.md` §3 con `profile: service`,
       `coverage-min` acorde y `permissions: { contents: read, packages: write }`. Se quita el disparador `entregable-*`.
 - [ ] El run del PR hacia `estandar` pasa los gates 1–8 y `metrics`. `publish` (solo en `main`) se verifica cuando se fusione
       `estandar` → `main` tras la calificación (D2); hasta entonces esta casilla queda abierta con esa nota.
-- [ ] El artefacto `portfolio-metrics` es válido y trae `evals`, `graph` e `image` (digest).
-- [ ] `ci-standard/CHANGELOG.md` recibe una nota de lo que hubo que ajustar para el primer repo service (PR aparte en ese repo,
-      solo si hizo falta cambiar el estándar).
+      **Nota (2026-12-17):** gates 1–8 y `metrics` en verde en el PR #8; falta solo `publish`.
+- [x] El artefacto `portfolio-metrics` es válido y trae `evals`, `graph` e `image` (digest).
+- [x] `ci-standard/CHANGELOG.md` recibe una nota de lo que hubo que ajustar para el primer repo service (PR aparte en ese repo,
+      solo si hizo falta cambiar el estándar). **Nota:** no hizo falta; pasó con `v1` sin cambios.
 
 **Depende de:** IO-06.
 

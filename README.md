@@ -64,7 +64,8 @@ just test    # only the BDD acceptance tests, fully offline (coverage of domain 
 golden set, triage without LLM on the adversarial set). It fails if any metric drops below its threshold in
 [`evals/run_regression.py`](evals/run_regression.py).
 
-No test and no CI job calls a real LLM. The evals that use the agent or the LLM judge are run by hand:
+CI runs the same gates through [`ci-standard`](https://github.com/jdcarranzas/ci-standard) (profile `service`), then builds
+and scans the image and publishes the project metrics. No test and no CI job calls a real LLM. The evals that use the agent or the LLM judge are run by hand:
 
 ```bash
 docker compose --profile eval up -d                                  # eval database + MLflow
@@ -76,8 +77,8 @@ Latest manual reports: [triage](evals/triage_report.md) and [duplicates](evals/d
 
 ## Project status
 
-Working project, built for the course *Ingeniería de Software Asistida por IA (ISIA)* and now being moved to a shared quality
-standard (profile `service`); see [`docs/historias/`](docs/historias/).
+Working project, built for the course *Ingeniería de Software Asistida por IA (ISIA)* and moved to a shared quality standard
+(profile `service`); see [`docs/historias/`](docs/historias/).
 
 - Course deliverables: release [`isia-entregas`](../../releases/tag/isia-entregas). Submitted commit: tag `isia-entrega`.
 - Work logs, in Spanish: [`docs/bitacoras/`](docs/bitacoras/). Roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
