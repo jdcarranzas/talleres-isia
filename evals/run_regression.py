@@ -3,7 +3,7 @@
 1. Levanta el servicio ``db`` de ``docker-compose.yml`` en un proyecto de compose propio (no toca la base de
    desarrollo), corre ``pytest -k postgres`` y lo elimina siempre, falle o no.
 2. Evalúa el motor de reglas sobre ``triage_golden.json`` y el triaje sin LLM sobre la suite adversarial V1.
-3. Escribe ``metrics.extra.json`` (contrato del portafolio) y falla si una métrica baja de su umbral.
+3. Exporta el grafo compilado de los agentes y escribe ``metrics.extra.json`` (contrato del portafolio) y falla si una métrica baja de su umbral.
 
 Uso::
 
@@ -19,7 +19,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, MutableMapping, Optional
+from typing import Any, Dict, List, MutableMapping, Optional, Tuple
 
 from src.domain.models import SimilarIncidentMatch
 
@@ -132,6 +132,30 @@ def run_evals() -> List[Metric]:
     ]
 
 
+def agent_graph() -> Dict[str, List[Dict[str, Any]]]:
+    """Nodos y aristas de los grafos compilados de LangGraph, construidos con un LLM falso."""
+    from src.adapters.outbound.langgraph_duplicate_detector import LangGraphDuplicateDetector
+    from src.adapters.outbound.langgraph_triage_agent import LangGraphTriageAgent
+    from src.adapters.outbound.sqlite_repository import SQLiteIncidentRepository
+
+    triage = LangGraphTriageAgent(structured_llm=object())
+    # El detector solo crea su cliente de Gemini al invocarlo, y aquí no se invoca.
+    dedup = LangGraphDuplicateDetector(PoisonedHistory(), SQLiteIncidentRepository(":memory:"))
+    agents: Tuple[Tuple[str, Any, bool], ...] = (("triage", triage, True), ("dedup", dedup, False))
+
+    nodes: List[Dict[str, Any]] = []
+    edges: List[Dict[str, Any]] = []
+    for prefix, agent, main_agent in agents:
+        graph = agent._graph.get_graph()
+        for name in graph.nodes:
+            node = {"id": f"{prefix}.{name}", "label": name.strip("_").replace("_", " ")}
+            nodes.append({**node, "main": True} if main_agent else node)
+        for edge in graph.edges:
+            link = {"from": f"{prefix}.{edge.source}", "to": f"{prefix}.{edge.target}"}
+            edges.append({**link, "label": "conditional"} if edge.conditional else link)
+    return {"nodes": nodes, "edges": edges}
+
+
 def judge_calibration(log: Path = CALIBRATION_LOG) -> Optional[Metric]:
     """κ de la última calibración manual del juez, según la bitácora versionada; ``None`` si no está."""
     from evals.calibrate_triage_judge import CalibrationReport
@@ -176,7 +200,7 @@ def main() -> int:
 
     failures = below_threshold(evals)
     calibration = judge_calibration()
-    content = {"evals": evals + ([calibration] if calibration else [])}
+    content = {"evals": evals + ([calibration] if calibration else []), "graph": agent_graph()}
     METRICS_PATH.write_text(json.dumps(content, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(METRICS_PATH.read_text(encoding="utf-8"))
 

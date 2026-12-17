@@ -43,10 +43,10 @@ class UnavailableRepository:
         return False
 
 
-def test_bdd_s1_health_operativo_con_select_1_real(client):
+def test_bdd_s1_ready_operativo_con_select_1_real(client):
     # Given una base de datos configurada y disponible
-    # When la plataforma consulta el chequeo de salud
-    response = client.get("/health")
+    # When la plataforma consulta si el servicio está listo
+    response = client.get("/ready")
     # Then responde 200 con la base conectada
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "database": "connected"}
@@ -59,14 +59,25 @@ def test_bdd_s1b_health_por_cli(cli_runner, cli_database):
     assert json.loads(result.stdout) == {"status": "ok", "database": "connected"}
 
 
-def test_bdd_s2_health_ante_fallo_de_conectividad_responde_503():
+def test_bdd_s2_ready_ante_fallo_de_conectividad_responde_503():
     # Given un adaptador de persistencia que no logra conectar
     client = TestClient(create_app(IncidentService(UnavailableRepository())))
-    # When se consulta el chequeo de salud
-    response = client.get("/health")
+    # When se consulta si el servicio está listo
+    response = client.get("/ready")
     # Then responde 503 indicando la base no disponible
     assert response.status_code == 503
     assert response.json() == {"status": "error", "database": "unavailable"}
+
+
+@pytest.mark.parametrize("repository", [SQLiteIncidentRepository(":memory:"), UnavailableRepository()])
+def test_bdd_s2c_health_es_liveness_y_no_depende_de_la_base(repository):
+    # Given la API en ejecución, con la base disponible o caída
+    client = TestClient(create_app(IncidentService(repository)))
+    # When el orquestador consulta si el proceso está vivo
+    response = client.get("/health")
+    # Then responde 200 sin informar sobre la base (ADR-008)
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
 
 
 def test_bdd_s2b_health_cli_falla_con_postgres_inalcanzable(cli_runner, monkeypatch):
@@ -117,7 +128,7 @@ def test_bdd_s4_orquestacion_reproducible_en_dos_contenedores():
     assert "volumes:" in compose
     assert "DATABASE_URL: postgresql://" in compose and "@db:5432/" in compose
     assert "condition: service_healthy" in compose
-    assert "/health" in compose
+    assert "localhost:8000/ready" in compose
 
 
 @pytest.mark.skipif(not os.environ.get("POSTGRES_TEST_URL"), reason="Requiere POSTGRES_TEST_URL")

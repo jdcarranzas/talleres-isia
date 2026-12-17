@@ -86,3 +86,22 @@ def test_judge_calibration_comes_from_the_versioned_log(tmp_path) -> None:
     assert metric["value"] == pytest.approx(0.21, abs=0.005)
     assert "manual run" in metric["dataset"]
     assert run_regression.judge_calibration(tmp_path / "no-existe.md") is None
+
+
+def test_graph_is_generated_from_the_compiled_agents() -> None:
+    graph = run_regression.agent_graph()
+    ids = {node["id"] for node in graph["nodes"]}
+    assert {node["id"] for node in graph["nodes"] if node.get("main")} == {
+        "triage.__start__",
+        "triage.retrieve_similar_incidents",
+        "triage.reason_triage",
+        "triage.fallback_rule_based",
+        "triage.__end__",
+    }
+    assert "dedup.verify_duplicates" in ids
+    assert {end for edge in graph["edges"] for end in (edge["from"], edge["to"])} == ids
+    assert {
+        "from": "triage.reason_triage",
+        "to": "triage.fallback_rule_based",
+        "label": "conditional",
+    } in graph["edges"]

@@ -24,7 +24,8 @@ docker compose up --build                                                       
 | Resumen activos (H002) | `GET /api/v1/incidents/summary` | `summary` |
 | Registro + duplicados (H003) | `POST /api/v1/incidents` | `create` |
 | Auditoría SLA (H003) | `GET /api/v1/incidents/{id}/sla` | `sla` |
-| Salud (H004) | `GET /health` | `health` |
+| Proceso vivo (ADR-008) | `GET /health` | |
+| Listo, con base de datos (H004) | `GET /ready` | `health` |
 
 ## Servidor MCP
 
@@ -86,7 +87,7 @@ Los resultados quedan en el experimento `incidentops-triage-evals` de http://loc
 - **Agentes**: los reportes y el historial recuperado se sanean y se delimitan antes del prompt. Después del modelo, un
   piso determinista conserva `P0` en fugas entre organizaciones y en caídas totales de pagos manipuladas.
 - **API**: con `INCIDENTOPS_API_KEY` definida, `/api/v1/incidents*` exige la cabecera `X-API-Key`; vacía, la API queda
-  abierta. `GET /health` siempre es público.
+  abierta. `GET /health` y `GET /ready` siempre son públicos.
 - **Contenedor y CI**: proceso sin root (`appuser`) y `ruff check --select S src/` en cada cambio.
 
 ```bash
@@ -99,7 +100,7 @@ Resultados antes/después: [`specs/007-security-hardening-gates/tasks.md`](../sp
 
 - Operación del repositorio: [`AGENTS.md`](../AGENTS.md) · Roadmap: [`docs/ROADMAP.md`](ROADMAP.md)
 - Constitución: [`.specify/memory/constitution.md`](../.specify/memory/constitution.md) (oficial) y [`docs/constitution.md`](constitution.md) (borrador manual)
-- Decisiones: [`docs/adr/`](adr/) (ADR-001 a ADR-007, MADR estricto)
+- Decisiones: [`docs/adr/`](adr/) (ADR-001 a ADR-008, MADR estricto)
 - Especificaciones: [`specs/`](../specs/) · Skills: [`.opencode/skills/`](../.opencode/skills/) · Bitácoras: [`SDD_LOG.md`](bitacoras/SDD_LOG.md) y [`QA_SECURITY_LOG.md`](bitacoras/QA_SECURITY_LOG.md) (seguridad)
 
 Los entregables del curso están en el release [`isia-entregas`](../../../releases/tag/isia-entregas); de la Semana 1 quedan en el árbol

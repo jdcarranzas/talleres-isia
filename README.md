@@ -16,7 +16,10 @@ incidents, detects open duplicates and audits SLA compliance in business hours.
 | Active incidents summary | `GET /api/v1/incidents/summary` | `summary` |
 | Register + duplicate detection | `POST /api/v1/incidents` | `create` |
 | SLA audit | `GET /api/v1/incidents/{id}/sla` | `sla` |
-| Health | `GET /health` | `health` |
+| Liveness | `GET /health` | |
+| Readiness (database) | `GET /ready` | `health` |
+
+The HTTP contract is versioned in [`docs/api/openapi.json`](docs/api/openapi.json); a test fails if the app differs from it.
 
 The same use cases are exposed to agents through an MCP server over stdio (`uv run incidentops-mcp`).
 

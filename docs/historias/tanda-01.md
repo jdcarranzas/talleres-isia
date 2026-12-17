@@ -76,11 +76,11 @@ van a `estandar` (D2).
 ## IO-06 · Lo que exige el perfil service
 
 **Criterios de aceptación**
-- [ ] `GET /ready`: 200 si la base responde, 503 si no; `/health` sigue siendo liveness puro. Escenarios BDD para ambos, en el
+- [x] `GET /ready`: 200 si la base responde, 503 si no; `/health` sigue siendo liveness puro. Escenarios BDD para ambos, en el
       estilo de `tests/` (skill `bdd-acceptance`). ADR-008 si cambia algo de ADR-004 o ADR-007.
-- [ ] Contrato de API: `docs/api/openapi.json` versionado y un test que falla si `app.openapi()` difiere; regenerarlo es una
+- [x] Contrato de API: `docs/api/openapi.json` versionado y un test que falla si `app.openapi()` difiere; regenerarlo es una
       receta de `just` y el PR debe explicar el cambio.
-- [ ] Grafo para el portafolio: `metrics.extra.json` incluye `graph` (nodos y aristas) **generado desde el grafo compilado de
+- [x] Grafo para el portafolio: `metrics.extra.json` incluye `graph` (nodos y aristas) **generado desde el grafo compilado de
       LangGraph** con un LLM falso, no escrito a mano; los nodos del agente de triaje llevan `main: true`.
 
 **Depende de:** IO-05.

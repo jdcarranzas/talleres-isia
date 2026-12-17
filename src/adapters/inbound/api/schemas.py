@@ -150,6 +150,10 @@ class SLAEvaluationResponse(BaseModel):
 
 
 # --- Hito 004 ---------------------------------------------------------------------
+class LivenessResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok", "error"]
     database: Literal["connected", "unavailable"]

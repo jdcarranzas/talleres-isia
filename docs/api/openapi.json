@@ -1,0 +1,783 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "IncidentOps API",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "description": "Liveness: el proceso responde. No consulta la base (ADR-008).",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Ready",
+        "description": "Readiness: la base responde y el servicio puede recibir tráfico.",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/triage": {
+      "post": {
+        "summary": "Triage",
+        "operationId": "triage_api_v1_incidents_triage_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/summary": {
+      "get": {
+        "summary": "Summary",
+        "operationId": "summary_api_v1_incidents_summary_get",
+        "parameters": [
+          {
+            "name": "component",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Component"
+            }
+          },
+          {
+            "name": "reference_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reference Time"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveIncidentsSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents": {
+      "post": {
+        "summary": "Create Incident",
+        "operationId": "create_incident_api_v1_incidents_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentCreatedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}/sla": {
+      "get": {
+        "summary": "Incident Sla",
+        "operationId": "incident_sla_api_v1_incidents__incident_id__sla_get",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Incident Id"
+            }
+          },
+          {
+            "name": "reference_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reference Time"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SLAEvaluationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActiveIncidentItem": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "component": {
+            "type": "string",
+            "title": "Component"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "elapsed_minutes": {
+            "type": "integer",
+            "title": "Elapsed Minutes"
+          },
+          "is_breached": {
+            "type": "boolean",
+            "title": "Is Breached"
+          },
+          "requires_escalation": {
+            "type": "boolean",
+            "title": "Requires Escalation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "title",
+          "component",
+          "severity",
+          "status",
+          "elapsed_minutes",
+          "is_breached",
+          "requires_escalation"
+        ],
+        "title": "ActiveIncidentItem"
+      },
+      "ActiveIncidentsSummaryResponse": {
+        "properties": {
+          "reference_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reference Time"
+          },
+          "component": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component"
+          },
+          "total_active": {
+            "type": "integer",
+            "title": "Total Active"
+          },
+          "breached_count": {
+            "type": "integer",
+            "title": "Breached Count"
+          },
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/ActiveIncidentItem"
+            },
+            "type": "array",
+            "title": "Incidents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference_time",
+          "component",
+          "total_active",
+          "breached_count",
+          "incidents"
+        ],
+        "title": "ActiveIncidentsSummaryResponse"
+      },
+      "CreateIncidentRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title"
+          },
+          "raw_text": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Raw Text"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "ESCALATION_REQUIRED",
+              "RESOLVED"
+            ],
+            "title": "Status",
+            "default": "OPEN"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "raw_text"
+        ],
+        "title": "CreateIncidentRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "unavailable"
+            ],
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "HealthResponse"
+      },
+      "IncidentCreatedResponse": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "component": {
+            "type": "string",
+            "title": "Component"
+          },
+          "recommended_team": {
+            "type": "string",
+            "title": "Recommended Team"
+          },
+          "symptom_category": {
+            "type": "string",
+            "title": "Symptom Category"
+          },
+          "impact_scope": {
+            "type": "string",
+            "title": "Impact Scope"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "consistency_ratio": {
+            "type": "number",
+            "title": "Consistency Ratio"
+          },
+          "duplicate_group_key": {
+            "type": "string",
+            "title": "Duplicate Group Key"
+          },
+          "similar_incident_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Similar Incident Ids"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "is_duplicate": {
+            "type": "boolean",
+            "title": "Is Duplicate"
+          },
+          "duplicate_of": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Duplicate Of"
+          },
+          "triage_strategy": {
+            "type": "string",
+            "title": "Triage Strategy",
+            "default": "heuristic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "severity",
+          "component",
+          "recommended_team",
+          "symptom_category",
+          "impact_scope",
+          "rationale",
+          "consistency_ratio",
+          "duplicate_group_key",
+          "title",
+          "status",
+          "created_at",
+          "is_duplicate"
+        ],
+        "title": "IncidentCreatedResponse"
+      },
+      "LivenessResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          }
+        },
+        "type": "object",
+        "title": "LivenessResponse"
+      },
+      "SLAEvaluationResponse": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "elapsed_minutes": {
+            "type": "integer",
+            "title": "Elapsed Minutes"
+          },
+          "allowed_minutes": {
+            "type": "integer",
+            "title": "Allowed Minutes"
+          },
+          "remaining_minutes": {
+            "type": "integer",
+            "title": "Remaining Minutes"
+          },
+          "is_breached": {
+            "type": "boolean",
+            "title": "Is Breached"
+          },
+          "requires_escalation": {
+            "type": "boolean",
+            "title": "Requires Escalation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "severity",
+          "elapsed_minutes",
+          "allowed_minutes",
+          "remaining_minutes",
+          "is_breached",
+          "requires_escalation"
+        ],
+        "title": "SLAEvaluationResponse"
+      },
+      "TriageRequest": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Incident Id"
+          },
+          "raw_text": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Raw Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "raw_text"
+        ],
+        "title": "TriageRequest"
+      },
+      "TriageResponse": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "component": {
+            "type": "string",
+            "title": "Component"
+          },
+          "recommended_team": {
+            "type": "string",
+            "title": "Recommended Team"
+          },
+          "symptom_category": {
+            "type": "string",
+            "title": "Symptom Category"
+          },
+          "impact_scope": {
+            "type": "string",
+            "title": "Impact Scope"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "consistency_ratio": {
+            "type": "number",
+            "title": "Consistency Ratio"
+          },
+          "duplicate_group_key": {
+            "type": "string",
+            "title": "Duplicate Group Key"
+          },
+          "similar_incident_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Similar Incident Ids"
+          },
+          "strategy": {
+            "type": "string",
+            "title": "Strategy",
+            "default": "heuristic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "severity",
+          "component",
+          "recommended_team",
+          "symptom_category",
+          "impact_scope",
+          "rationale",
+          "consistency_ratio",
+          "duplicate_group_key"
+        ],
+        "title": "TriageResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 @echo off
-REM Verificacion del Hito 004: docker compose config + up --build + /health + CLI dentro del contenedor.
+REM Verificacion del Hito 004: docker compose config + up --build + /ready + CLI dentro del contenedor.
 REM Guarda toda la salida en docker_evidence.txt en la raiz del repositorio.
 cd /d "%~dp0.."
 set LOG=docker_evidence.txt
@@ -17,8 +17,8 @@ echo.
 echo $ docker compose ps
 docker compose ps
 echo.
-echo $ curl -i http://localhost:8000/health
-curl -s -i http://localhost:8000/health
+echo $ curl -i http://localhost:8000/ready
+curl -s -i http://localhost:8000/ready
 echo.
 echo.
 echo $ docker compose exec api python -m src.adapters.inbound.cli health
@@ -36,15 +36,15 @@ echo.
 echo.
 echo $ docker compose stop db   [simula caida de la base]
 docker compose stop db
-echo $ curl -i http://localhost:8000/health
-curl -s -i http://localhost:8000/health
+echo $ curl -i http://localhost:8000/ready
+curl -s -i http://localhost:8000/ready
 echo.
 echo.
 echo $ docker compose start db
 docker compose start db
 timeout /t 8 /nobreak >nul
-echo $ curl -i http://localhost:8000/health
-curl -s -i http://localhost:8000/health
+echo $ curl -i http://localhost:8000/ready
+curl -s -i http://localhost:8000/ready
 echo.
 echo.
 echo $ docker compose logs --tail 15 api
