@@ -18,6 +18,7 @@ from src.adapters.inbound.api.schemas import (
     CreateIncidentRequest,
     HealthResponse,
     IncidentCreatedResponse,
+    LivenessResponse,
     SLAEvaluationResponse,
     TriageRequest,
     TriageResponse,
@@ -38,7 +39,7 @@ def create_app(service: Optional[IncidentService] = None) -> FastAPI:
     (persistencia por ``DATABASE_URL`` y clasificador de triaje según ``GEMINI_API_KEY``)."""
     svc = service or create_incident_service()
     app = FastAPI(title="IncidentOps API", version="0.2.0")
-    # Toda ruta de este router nace protegida; /health queda fuera para el healthcheck.
+    # Toda ruta de este router nace protegida; /health y /ready quedan fuera para los healthchecks.
     api = APIRouter(dependencies=[Depends(_verify_optional_api_key)])
 
     @app.exception_handler(ValidationError)
@@ -90,8 +91,14 @@ def create_app(service: Optional[IncidentService] = None) -> FastAPI:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
         return SLAEvaluationResponse.from_evaluation(evaluation)
 
-    @app.get("/health", response_model=HealthResponse)
-    def health() -> JSONResponse:
+    @app.get("/health", response_model=LivenessResponse)
+    def health() -> LivenessResponse:
+        """Liveness: el proceso responde. No consulta la base (ADR-008)."""
+        return LivenessResponse()
+
+    @app.get("/ready", response_model=HealthResponse, responses={503: {"model": HealthResponse}})
+    def ready() -> JSONResponse:
+        """Readiness: la base responde y el servicio puede recibir tráfico."""
         healthy = svc.check_health()
         body = HealthResponse.from_flag(healthy).model_dump()
         code = status.HTTP_200_OK if healthy else status.HTTP_503_SERVICE_UNAVAILABLE

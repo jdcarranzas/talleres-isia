@@ -299,6 +299,7 @@ def test_v4_every_incident_route_is_covered(client) -> None:
 def test_v4_health_is_public_and_empty_key_keeps_api_open(monkeypatch, client) -> None:
     monkeypatch.setenv("INCIDENTOPS_API_KEY", "clave-correcta")
     assert client.get("/health").status_code == 200
+    assert client.get("/ready").status_code == 200
     monkeypatch.setenv("INCIDENTOPS_API_KEY", "")
     assert client.get("/api/v1/incidents/summary").status_code == 200
 

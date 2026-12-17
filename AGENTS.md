@@ -30,6 +30,7 @@ just check                                # todo lo que corre el CI: hygiene, fo
 uv run ruff check src/                    # fronteras hexagonales (TID251/TID252) -> All checks passed!
 uv run ruff check --select S src/         # seguridad estática (sin noqa) -> All checks passed!
 just regression                           # PostgreSQL real en un contenedor temporal + evals sin LLM; escribe metrics.extra.json
+just openapi                              # regenera docs/api/openapi.json cuando cambia la API (el PR explica el cambio)
 uv run pyright                            # tipos: estricto en domain/application, básico en el resto de src/
 uv run pytest -v                          # aceptación BDD de los hitos 001-007 (100 % offline)
 uv run python -m src.domain.triage_rules  # demo del motor de triaje
@@ -37,7 +38,7 @@ uv run python -m src.domain.sla_calculator
 uv run python -m src.adapters.inbound.cli --help   # triage | summary | create | sla | health
 uv run incidentops-mcp                    # servidor MCP (stdio); stdout = JSON-RPC, logs en stderr
 uv run uvicorn --factory src.adapters.inbound.api.app:create_app --reload --port 8000
-docker compose up --build                 # api + db (PostgreSQL 16) -> http://localhost:8000/health
+docker compose up --build                 # api + db (PostgreSQL 16) -> http://localhost:8000/ready
 docker compose --profile eval up -d       # db-eval (:5433) + mlflow (http://localhost:5000), ADR-006
 uv run --env-file .env python -m evals.run_triage_eval [--skip-judge]   # baseline vs agente (Hito 006)
 uv run --env-file .env python -m evals.run_dedup_eval  [--skip-judge]   # suite de duplicados
@@ -48,7 +49,8 @@ uv run --env-file .env python -m evals.calibrate_triage_judge [--rubric v1|v2]  
 - `DATABASE_URL`: `sqlite:///:memory:` (por defecto), `sqlite:///incidentops.db` o `postgresql://user:pass@host:5432/db`.
 - `GEMINI_API_KEY`: activa `LangGraphTriageAgent` (ADR-005); sin ella el triaje usa el motor de reglas (`strategy="heuristic_fallback"`). Las pruebas la eliminan siempre (`tests/conftest.py`).
 - Evals (ADR-006): `EVAL_DATABASE_URL` (BD `*_eval`, nunca la operativa), `MLFLOW_TRACKING_URI` y `GEMINI_JUDGE_MODEL` (juez `gemini:/<modelo>`, por defecto `gemini-2.5-flash`). `mlflow` está prohibido en `src/domain`, `src/application` y `src/adapters/inbound`.
-- Seguridad (ADR-007): `INCIDENTOPS_API_KEY` (con valor, `/api/v1/incidents*` exige `X-API-Key`; `/health` es público), `INCIDENTOPS_MCP_READONLY` y `MLFLOW_TRACING_ENABLED`. Todo texto externo entra a un prompt solo mediante `agent_guardrails.py`.
+- Seguridad (ADR-007): `INCIDENTOPS_API_KEY` (con valor, `/api/v1/incidents*` exige `X-API-Key`; `/health` y `/ready` son públicos), `INCIDENTOPS_MCP_READONLY` y `MLFLOW_TRACING_ENABLED`. Todo texto externo entra a un prompt solo mediante `agent_guardrails.py`.
+- Salud (ADR-008): `GET /health` es liveness (no consulta la base); `GET /ready` responde 503 si la base no responde. CLI `health` y MCP `check_health` consultan la base.
 - Prueba opcional contra PostgreSQL real: `POSTGRES_TEST_URL=postgresql://... uv run pytest -v -k postgres`.
 
 ## Reglas de trabajo para el agente

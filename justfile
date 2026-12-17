@@ -26,6 +26,10 @@ lint: security
 types:
     uv run pyright
 
+# Regenera docs/api/openapi.json; explica el cambio en el PR
+openapi:
+    uv run python -m scripts.export_openapi
+
 # Offline; cobertura mínima de 80 % en domain + application ([tool.coverage.run])
 test:
     uv run pytest --cov --cov-report=term-missing --cov-fail-under=80

@@ -8,6 +8,9 @@
 
 **Input**: User description: "Necesitamos preparar el servicio para ejecutarse en contenedores junto con una base de datos relacional dedicada en producción y exponer un chequeo real de salud de conectividad." (Respaldado por ADR-004 y Constitución v1.1.0.)
 
+> **Nota (2026-12-17, ADR-008):** el chequeo HTTP con consulta a la base que describe esta spec pasó de `GET /health` a
+> `GET /ready`, con el mismo contrato. `GET /health` es ahora solo liveness.
+
 ## Clarifications
 
 ### Session 2026-11-23
