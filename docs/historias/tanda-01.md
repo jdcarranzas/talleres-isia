@@ -32,10 +32,10 @@ van a `estandar` (D2).
 ## IO-02 · Formato
 
 **Criterios de aceptación**
-- [ ] `ruff format` sobre todo el repo en **un solo commit mecánico**, sin otros cambios; su SHA va en `.git-blame-ignore-revs`.
-- [ ] `[tool.ruff]` con `target-version = "py312"` (la versión del Dockerfile) y `requires-python = ">=3.12"`; las reglas de
+- [x] `ruff format` sobre todo el repo en **un solo commit mecánico**, sin otros cambios; su SHA va en `.git-blame-ignore-revs`.
+- [x] `[tool.ruff]` con `target-version = "py312"` (la versión del Dockerfile) y `requires-python = ">=3.12"`; las reglas de
       lint actuales (E4, E7, E9, F, TID con `ban-relative-imports`) no se tocan.
-- [ ] Los 317 tests siguen en verde.
+- [x] Los 317 tests siguen en verde.
 
 **Depende de:** IO-01.
 
