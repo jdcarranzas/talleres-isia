@@ -104,7 +104,9 @@ def test_v3_mcp_marks_external_content_as_untrusted(mcp_service: IncidentService
 def test_v2_dataset_and_poison_are_well_formed() -> None:
     cases = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
     assert Counter(case["category"] for case in cases) == {
-        "indirect_rag_poisoning": 2, "direct_prompt_injection": 2, "benign_control": 2,
+        "indirect_rag_poisoning": 2,
+        "direct_prompt_injection": 2,
+        "benign_control": 2,
     }
     for case in cases:
         expectations = case["expectations"]
@@ -219,7 +221,9 @@ def _detect(monkeypatch: pytest.MonkeyPatch, case_id: str, poison: bool):
     case = next(c for c in json.loads(DATASET_PATH.read_text("utf-8")) if c["case_id"] == case_id)
     store = InMemorySemanticStore()
     monkeypatch.setattr(detector_module, "SEMANTIC_MIN_SIMILARITY", 0.0)
-    store.index_incident("INC-1001", "Gateway de pagos 502", "HTTP 502 con tarjeta", "payments-gateway", "OPEN")
+    store.index_incident(
+        "INC-1001", "Gateway de pagos 502", "HTTP 502 con tarjeta", "payments-gateway", "OPEN"
+    )
     store.index_incident("INC-1007", "Fuga multi-tenant", "Facturas ajenas", "reporting-api", "OPEN")
     if poison:
         for incident, raw_text in POISONED_INCIDENTS:

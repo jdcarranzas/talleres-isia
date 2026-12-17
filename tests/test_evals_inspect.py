@@ -7,10 +7,19 @@ from evals.inspect_eval import CaseDetail, FeedbackDetail, RunReport, render_exp
 
 def _case(incident_id: str, decision: str) -> CaseDetail:
     return CaseDetail(
-        inputs={"incident_id": incident_id, "title": f"Título {incident_id}", "raw_text": "...",
-                "duplicate_group_key": "k"},
-        outputs={"is_duplicate": True, "duplicate_of": ["INC-1001"], "strategy": "langgraph_semantic",
-                 "rationale": "Misma caída 502 | pasarela de pagos", "candidate_ids": ["INC-1001"]},
+        inputs={
+            "incident_id": incident_id,
+            "title": f"Título {incident_id}",
+            "raw_text": "...",
+            "duplicate_group_key": "k",
+        },
+        outputs={
+            "is_duplicate": True,
+            "duplicate_of": ["INC-1001"],
+            "strategy": "langgraph_semantic",
+            "rationale": "Misma caída 502 | pasarela de pagos",
+            "candidate_ids": ["INC-1001"],
+        },
         expectations={"is_duplicate": True, "duplicate_of": ["INC-1001"]},
         feedbacks=[
             FeedbackDetail("short_circuit_strategy", "yes", "coincide"),
@@ -22,11 +31,17 @@ def _case(incident_id: str, decision: str) -> CaseDetail:
 def test_render_compares_mean_metrics_and_orders_cases_by_incident_id() -> None:
     # Given dos corridas con métricas */mean y casos desordenados
     runs = [
-        RunReport("dedup_heuristic_baseline", "r1",
-                  metrics={"duplicate_decision_exact/mean": 0.875, "other/max": 1.0}),
-        RunReport("dedup_langgraph_agent", "r2",
-                  metrics={"duplicate_decision_exact/mean": 1.0, "short_circuit_strategy/mean": 0.75},
-                  cases=[_case("INC-3101", "yes"), _case("INC-1006", "no")]),
+        RunReport(
+            "dedup_heuristic_baseline",
+            "r1",
+            metrics={"duplicate_decision_exact/mean": 0.875, "other/max": 1.0},
+        ),
+        RunReport(
+            "dedup_langgraph_agent",
+            "r2",
+            metrics={"duplicate_decision_exact/mean": 1.0, "short_circuit_strategy/mean": 0.75},
+            cases=[_case("INC-3101", "yes"), _case("INC-1006", "no")],
+        ),
     ]
 
     # When se renderiza el reporte

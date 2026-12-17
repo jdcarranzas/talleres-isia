@@ -141,9 +141,7 @@ class PgVectorIncidentSemanticStore:
 
     def _connect(self) -> psycopg.Connection:
         self._ensure_schema()
-        conn = psycopg.connect(
-            self._dsn, row_factory=dict_row, connect_timeout=self._connect_timeout
-        )
+        conn = psycopg.connect(self._dsn, row_factory=dict_row, connect_timeout=self._connect_timeout)
         register_vector(conn)
         return conn
 
@@ -178,9 +176,7 @@ class PgVectorIncidentSemanticStore:
         """Indexa el reporte y su embedding coseno, reemplazando el previo si existía."""
         embedding = self._embed_document(raw_text)
         with self._connect() as conn:
-            conn.execute(
-                _UPSERT, (incident_id, title, raw_text, component, status, embedding)
-            )
+            conn.execute(_UPSERT, (incident_id, title, raw_text, component, status, embedding))
 
     def search_similar(
         self,

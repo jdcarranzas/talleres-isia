@@ -74,16 +74,24 @@ def summary(
 ) -> None:
     """Resumen de incidentes activos y SLA incumplidos (Hito 002)."""
     ref = _parse_dt(reference_time, "reference-time")
-    _emit(ActiveIncidentsSummaryResponse.from_summary(_service().get_active_incidents_summary(component, ref)))
+    _emit(
+        ActiveIncidentsSummaryResponse.from_summary(_service().get_active_incidents_summary(component, ref))
+    )
 
 
 @app.command()
 def create(
     title: str = typer.Option(..., "--title", help="Título del incidente."),
     raw_text: str = typer.Option(..., "--raw-text", help="Texto crudo del reporte."),
-    incident_id: Optional[str] = typer.Option(None, "--incident-id", help="Opcional; INC-<HEX8> si se omite."),
-    created_at: Optional[str] = typer.Option(None, "--created-at", help="Instante ISO 8601; ahora si se omite."),
-    status: str = typer.Option("OPEN", "--status", help="OPEN | IN_PROGRESS | ESCALATION_REQUIRED | RESOLVED"),
+    incident_id: Optional[str] = typer.Option(
+        None, "--incident-id", help="Opcional; INC-<HEX8> si se omite."
+    ),
+    created_at: Optional[str] = typer.Option(
+        None, "--created-at", help="Instante ISO 8601; ahora si se omite."
+    ),
+    status: str = typer.Option(
+        "OPEN", "--status", help="OPEN | IN_PROGRESS | ESCALATION_REQUIRED | RESOLVED"
+    ),
 ) -> None:
     """Registra un incidente y avisa si ya hay otro equivalente abierto (Hito 003)."""
     created = _parse_dt(created_at, "created-at")

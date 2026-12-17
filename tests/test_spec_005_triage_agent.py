@@ -32,8 +32,7 @@ from src.domain.triage_rules import classify_incident_report
 from tests.conftest import FIXED_NOW, PAYMENTS_502_OUTAGE
 
 CHECKOUT_PARAPHRASE = (
-    "Desde las 9:00 el checkout rechaza todas las compras con tarjeta; no ingresa ningún "
-    "cobro en la tienda."
+    "Desde las 9:00 el checkout rechaza todas las compras con tarjeta; no ingresa ningún cobro en la tienda."
 )
 HISTORIC_ID = "INC-2901"
 HISTORIC_KEY = "payments-gateway:checkout-card-declines"
@@ -78,8 +77,12 @@ class InMemoryHistory:
             if score >= min_similarity:
                 matches.append(
                     SimilarIncidentMatch(
-                        doc["incident_id"], doc["title"], doc["component"], doc["status"],  # type: ignore[arg-type]
-                        score, doc["raw_text"][:160],
+                        doc["incident_id"],
+                        doc["title"],
+                        doc["component"],
+                        doc["status"],  # type: ignore[arg-type]
+                        score,
+                        doc["raw_text"][:160],
                     )
                 )
         return sorted(matches, key=lambda m: m.similarity_score, reverse=True)[:limit]
@@ -88,8 +91,9 @@ class InMemoryHistory:
 class FakeTriageLLM:
     """LLM estructurado falso: decisión fija, error simulado o eco del historial del prompt."""
 
-    def __init__(self, decision: Optional[dict] = None, error: Optional[Exception] = None,
-                 echo_history: bool = False) -> None:
+    def __init__(
+        self, decision: Optional[dict] = None, error: Optional[Exception] = None, echo_history: bool = False
+    ) -> None:
         self.decision, self.error, self.echo_history = decision, error, echo_history
         self.prompts: List[str] = []
 
@@ -111,8 +115,12 @@ class FakeTriageLLM:
 
 
 AGENT_P0 = dict(
-    severity="P0", component="payments-gateway", recommended_team="Backend-Core",
-    symptom_category="other", impact_scope="global", symptom_signature="checkout-card-declines",
+    severity="P0",
+    component="payments-gateway",
+    recommended_team="Backend-Core",
+    symptom_category="other",
+    impact_scope="global",
+    symptom_signature="checkout-card-declines",
     rationale="Ningún cobro entra: indisponibilidad global del checkout de pagos.",
 )
 
@@ -127,20 +135,26 @@ def history(repository) -> InMemoryHistory:
     """Historial con un incidente RESUELTO parecido al reporte parafraseado."""
     store = InMemoryHistory()
     raw = "El checkout rechaza todas las compras con tarjeta y no ingresa ningún cobro"
-    repository.save_incident(Incident(
-        incident_id=HISTORIC_ID, title="Checkout rechaza tarjetas", component="payments-gateway",
-        severity="P0", status="RESOLVED", created_at=FIXED_NOW, resolved_at=FIXED_NOW,
-        recommended_team="Backend-Core", duplicate_group_key=HISTORIC_KEY,
-    ))
+    repository.save_incident(
+        Incident(
+            incident_id=HISTORIC_ID,
+            title="Checkout rechaza tarjetas",
+            component="payments-gateway",
+            severity="P0",
+            status="RESOLVED",
+            created_at=FIXED_NOW,
+            resolved_at=FIXED_NOW,
+            recommended_team="Backend-Core",
+            duplicate_group_key=HISTORIC_KEY,
+        )
+    )
     store.index_incident(HISTORIC_ID, "Checkout rechaza tarjetas", raw, "payments-gateway", "RESOLVED")
     return store
 
 
 def _agent_service(repository, store, llm) -> IncidentService:
     agent = LangGraphTriageAgent(store, repository, structured_llm=llm)
-    return IncidentService(
-        repository, clock=lambda: FIXED_NOW, semantic_store=store, triage_classifier=agent
-    )
+    return IncidentService(repository, clock=lambda: FIXED_NOW, semantic_store=store, triage_classifier=agent)
 
 
 # --- Escenario 1 ------------------------------------------------------------------
@@ -158,7 +172,9 @@ def test_bdd_s1_triaje_agentico_de_reporte_parafraseado(gemini_key, repository):
     assert response.status_code == 200
     data = response.json()
     assert (data["severity"], data["component"], data["recommended_team"]) == (
-        "P0", "payments-gateway", "Backend-Core"
+        "P0",
+        "payments-gateway",
+        "Backend-Core",
     )
     assert data["strategy"] == "langgraph_agent"
     assert data["duplicate_group_key"] == HISTORIC_KEY
@@ -175,8 +191,7 @@ def test_bdd_s1b_grafo_con_nodos_de_recuperacion_razonamiento_y_fallback():
 # --- Escenario 2 ------------------------------------------------------------------
 def test_bdd_s2_enriquecimiento_con_incidentes_historicos_similares(gemini_key, repository, history):
     # Given un incidente RESUELTO parecido en el historial semántico
-    llm = FakeTriageLLM(decision=AGENT_P0 | {"component": "x", "recommended_team": "y"},
-                        echo_history=True)
+    llm = FakeTriageLLM(decision=AGENT_P0 | {"component": "x", "recommended_team": "y"}, echo_history=True)
     service = _agent_service(repository, history, llm)
     # When llega un reporte parecido para triaje
     result = service.triage_incident("INC-3102", CHECKOUT_PARAPHRASE)
@@ -228,7 +243,11 @@ def test_bdd_s3_fallback_automatico_ante_fallo_o_ausencia_de_credenciales(
     assert response.status_code == 200
     data = response.json()
     rules = classify_incident_report("INC-1001", PAYMENTS_502_OUTAGE)
-    assert (data["severity"], data["component"], data["recommended_team"]) == ("P0", "payments-gateway", "Backend-Core")
+    assert (data["severity"], data["component"], data["recommended_team"]) == (
+        "P0",
+        "payments-gateway",
+        "Backend-Core",
+    )
     assert data["duplicate_group_key"] == rules.duplicate_group_key
     assert data["strategy"] == "heuristic_fallback"
     assert "respaldo determinista" in data["rationale"]
@@ -257,10 +276,16 @@ def test_bdd_s4_rechazo_de_entradas_vacias_antes_del_agente(
     monkeypatch.setattr(cli, "_service", lambda: service)
     monkeypatch.setattr(mcp_server, "_service", lambda: service)
     # When se solicita triaje o registro por REST, CLI o MCP
-    api_triage = client.post("/api/v1/incidents/triage", json={"incident_id": incident_id, "raw_text": raw_text})
-    api_create = client.post("/api/v1/incidents", json={"title": "t", "raw_text": raw_text, "incident_id": incident_id})
+    api_triage = client.post(
+        "/api/v1/incidents/triage", json={"incident_id": incident_id, "raw_text": raw_text}
+    )
+    api_create = client.post(
+        "/api/v1/incidents", json={"title": "t", "raw_text": raw_text, "incident_id": incident_id}
+    )
     cli_triage = cli_runner.invoke(cli.app, ["triage", "--incident-id", incident_id, "--raw-text", raw_text])
-    cli_create = cli_runner.invoke(cli.app, ["create", "--title", "t", "--raw-text", raw_text, "--incident-id", incident_id])
+    cli_create = cli_runner.invoke(
+        cli.app, ["create", "--title", "t", "--raw-text", raw_text, "--incident-id", incident_id]
+    )
     # Then 422 / código 1 / error de herramienta
     assert (api_triage.status_code, api_create.status_code) == (422, 422)
     assert (cli_triage.exit_code, cli_create.exit_code) == (1, 1)
@@ -281,8 +306,12 @@ def test_bdd_s5_paridad_rest_cli_mcp(gemini_key, monkeypatch, cli_runner, reposi
     monkeypatch.setattr(cli, "_service", lambda: service)
     monkeypatch.setattr(mcp_server, "_service", lambda: service)
     # When se clasifica el mismo reporte por REST, CLI y MCP
-    rest = client.post("/api/v1/incidents/triage", json={"incident_id": "INC-3102", "raw_text": CHECKOUT_PARAPHRASE})
-    cli_out = cli_runner.invoke(cli.app, ["triage", "--incident-id", "INC-3102", "--raw-text", CHECKOUT_PARAPHRASE])
+    rest = client.post(
+        "/api/v1/incidents/triage", json={"incident_id": "INC-3102", "raw_text": CHECKOUT_PARAPHRASE}
+    )
+    cli_out = cli_runner.invoke(
+        cli.app, ["triage", "--incident-id", "INC-3102", "--raw-text", CHECKOUT_PARAPHRASE]
+    )
     mcp_out = mcp_server.triage_incident("INC-3102", CHECKOUT_PARAPHRASE)
     # Then los tres devuelven exactamente el mismo contrato con strategy y similar_incident_ids
     assert rest.status_code == 200 and cli_out.exit_code == 0, cli_out.output
@@ -292,17 +321,37 @@ def test_bdd_s5_paridad_rest_cli_mcp(gemini_key, monkeypatch, cli_runner, reposi
 
     # When se registra por REST, CLI y MCP
     created = [
-        client.post("/api/v1/incidents", json={"incident_id": "INC-5001", "title": "Checkout caído",
-                                                 "raw_text": CHECKOUT_PARAPHRASE}).json(),
-        json.loads(cli_runner.invoke(cli.app, ["create", "--incident-id", "INC-5002", "--title",
-                                               "Checkout caído", "--raw-text", CHECKOUT_PARAPHRASE]).stdout),
-        mcp_server.create_incident(title="Checkout caído", raw_text=CHECKOUT_PARAPHRASE, incident_id="INC-5003"),
+        client.post(
+            "/api/v1/incidents",
+            json={"incident_id": "INC-5001", "title": "Checkout caído", "raw_text": CHECKOUT_PARAPHRASE},
+        ).json(),
+        json.loads(
+            cli_runner.invoke(
+                cli.app,
+                [
+                    "create",
+                    "--incident-id",
+                    "INC-5002",
+                    "--title",
+                    "Checkout caído",
+                    "--raw-text",
+                    CHECKOUT_PARAPHRASE,
+                ],
+            ).stdout
+        ),
+        mcp_server.create_incident(
+            title="Checkout caído", raw_text=CHECKOUT_PARAPHRASE, incident_id="INC-5003"
+        ),
     ]
     # Then misma clasificación, triage_strategy y referencias históricas en los tres canales
     for item in created:
         assert item["triage_strategy"] == "langgraph_agent"
         assert "strategy" not in item
-        assert (item["severity"], item["component"], item["recommended_team"]) == ("P0", "payments-gateway", "Backend-Core")
+        assert (item["severity"], item["component"], item["recommended_team"]) == (
+            "P0",
+            "payments-gateway",
+            "Backend-Core",
+        )
         assert HISTORIC_ID in item["similar_incident_ids"] and len(item["similar_incident_ids"]) <= 3
         assert item["status"] == "OPEN" and "is_duplicate" in item
 
@@ -310,7 +359,18 @@ def test_bdd_s5_paridad_rest_cli_mcp(gemini_key, monkeypatch, cli_runner, reposi
 def test_bdd_s5b_compatibilidad_servicio_sin_clasificador(client):
     # Given el servicio de Semanas 1–2 sin clasificador configurado
     # When se clasifica / Then contrato previo intacto + campos aditivos por defecto
-    data = client.post("/api/v1/incidents/triage", json={"incident_id": "INC-1", "raw_text": PAYMENTS_502_OUTAGE}).json()
+    data = client.post(
+        "/api/v1/incidents/triage", json={"incident_id": "INC-1", "raw_text": PAYMENTS_502_OUTAGE}
+    ).json()
     assert data["strategy"] == "heuristic" and data["similar_incident_ids"] == []
-    assert {"incident_id", "severity", "component", "recommended_team", "symptom_category", "impact_scope",
-            "rationale", "consistency_ratio", "duplicate_group_key"} <= set(data)
+    assert {
+        "incident_id",
+        "severity",
+        "component",
+        "recommended_team",
+        "symptom_category",
+        "impact_scope",
+        "rationale",
+        "consistency_ratio",
+        "duplicate_group_key",
+    } <= set(data)

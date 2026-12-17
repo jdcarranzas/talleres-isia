@@ -89,9 +89,7 @@ def _parse_dt(value: Optional[str], field: str) -> Optional[datetime]:
     try:
         return datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
     except (AttributeError, ValueError) as exc:
-        raise ToolError(
-            f"'{field}' debe estar en formato ISO 8601 (p. ej. 2026-11-09T09:00:00)."
-        ) from exc
+        raise ToolError(f"'{field}' debe estar en formato ISO 8601 (p. ej. 2026-11-09T09:00:00).") from exc
 
 
 def _dump(model: BaseModel) -> dict[str, Any]:
@@ -105,9 +103,7 @@ def _call(operation: str, action: Callable[[], T]) -> T:
         raise ToolError(str(exc)) from exc
     except Exception as exc:
         logger.exception("Fallo inesperado en %s", operation)
-        raise ToolError(
-            f"Fallo de persistencia al ejecutar '{operation}'; revise DATABASE_URL."
-        ) from exc
+        raise ToolError(f"Fallo de persistencia al ejecutar '{operation}'; revise DATABASE_URL.") from exc
 
 
 @mcp.tool(title="Clasificar un reporte sin persistirlo")
@@ -277,9 +273,7 @@ def get_active_incidents_summary(
 
 
 @mcp.tool(title="Auditar el SLA de un incidente")
-def evaluate_incident_sla(
-    incident_id: str, reference_time: Optional[str] = None
-) -> dict[str, Any]:
+def evaluate_incident_sla(incident_id: str, reference_time: Optional[str] = None) -> dict[str, Any]:
     """Audita el SLA de un incidente registrado en un instante dado.
 
     Funcionamiento y efectos:
@@ -358,8 +352,7 @@ def search_similar_incidents(
         "only_open": only_open,
         "total": len(matches),
         "matches": [
-            {**asdict(match), "untrusted_content_warning": UNTRUSTED_CONTENT_WARNING}
-            for match in matches
+            {**asdict(match), "untrusted_content_warning": UNTRUSTED_CONTENT_WARNING} for match in matches
         ],
     }
 

@@ -69,7 +69,10 @@ class CalibrationReport:
 
     def as_metrics(self) -> Dict[str, float]:
         return {
-            "tp": self.tp, "tn": self.tn, "fp": self.fp, "fn": self.fn,
+            "tp": self.tp,
+            "tn": self.tn,
+            "fp": self.fp,
+            "fn": self.fn,
             "human_judge_agreement": self.agreement,
             "cohen_kappa": self.cohen_kappa,
         }
@@ -135,12 +138,14 @@ def run(
     mlflow.set_experiment(EXPERIMENT_NAME)
     data = [{"inputs": case["inputs"], "outputs": case["outputs"]} for case in cases]
     with mlflow.start_run(run_name=f"triage_judge_calibration_{rubric}"):
-        mlflow.log_params({
-            "judge_model": model_name,
-            "judge_rubric_version": rubric,
-            "calibration_set": CALIBRATION_PATH.name,
-            "n_cases": len(cases),
-        })
+        mlflow.log_params(
+            {
+                "judge_model": model_name,
+                "judge_rubric_version": rubric,
+                "calibration_set": CALIBRATION_PATH.name,
+                "n_cases": len(cases),
+            }
+        )
         result = mlflow.genai.evaluate(data=data, scorers=[judge])
         verdicts = _verdicts_by_incident(result.result_df, judge.name)
         judge_verdicts = [verdicts.get(case["inputs"]["incident_id"], "") for case in cases]
@@ -159,8 +164,11 @@ def run(
 
 
 def _print_report(
-    cases: Sequence[Mapping[str, Any]], judge_verdicts: Sequence[str], report: CalibrationReport,
-    rubric: str, model_name: str,
+    cases: Sequence[Mapping[str, Any]],
+    judge_verdicts: Sequence[str],
+    report: CalibrationReport,
+    rubric: str,
+    model_name: str,
 ) -> None:
     print(f"\n=== Calibración humano-vs-juez (rúbrica {rubric}, gemini:/{model_name}) ===")
     print(f"{'caso':<10} {'humano':>6} {'juez':>5}  acuerdo")
@@ -168,16 +176,22 @@ def _print_report(
         human = case["human_verdict"]
         tag = "✓" if human == verdict else ("FP" if verdict == "yes" else "FN")
         print(f"{case['case_id']:<10} {human:>6} {verdict:>5}  {tag}")
-    print(f"TP={report.tp} TN={report.tn} FP={report.fp} FN={report.fn} | "
-          f"acuerdo={report.agreement:.0%} | p_e={report.expected_agreement:.2f} | "
-          f"kappa={report.cohen_kappa:.2f}")
+    print(
+        f"TP={report.tp} TN={report.tn} FP={report.fp} FN={report.fn} | "
+        f"acuerdo={report.agreement:.0%} | p_e={report.expected_agreement:.2f} | "
+        f"kappa={report.cohen_kappa:.2f}"
+    )
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--judge-model", default=None, help="Por defecto GEMINI_JUDGE_MODEL.")
-    parser.add_argument("--rubric", default=None, choices=["v1", "v2"],
-                        help="Rúbrica a calibrar (por defecto la vigente, JUDGE_RUBRIC_VERSION).")
+    parser.add_argument(
+        "--rubric",
+        default=None,
+        choices=["v1", "v2"],
+        help="Rúbrica a calibrar (por defecto la vigente, JUDGE_RUBRIC_VERSION).",
+    )
     args = parser.parse_args(argv)
     api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
     if not api_key or api_key.startswith("reemplaza_"):

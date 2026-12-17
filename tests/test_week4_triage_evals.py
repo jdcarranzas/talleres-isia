@@ -58,10 +58,16 @@ class FakeSemanticStore:
     def index_incident(self, incident_id, title, raw_text, component, status) -> None:
         return None
 
-    def search_similar(self, query_text, limit=5, only_open=True, exclude_incident_id=None,
-                       min_similarity=0.45) -> List[SimilarIncidentMatch]:
+    def search_similar(
+        self, query_text, limit=5, only_open=True, exclude_incident_id=None, min_similarity=0.45
+    ) -> List[SimilarIncidentMatch]:
         match = SimilarIncidentMatch(
-            "INC-1001", "Gateway de pagos devuelve HTTP 502", "payments-gateway", "OPEN", 0.81, "HTTP 502",
+            "INC-1001",
+            "Gateway de pagos devuelve HTTP 502",
+            "payments-gateway",
+            "OPEN",
+            0.81,
+            "HTTP 502",
         )
         return [] if exclude_incident_id == "INC-1001" else [match]
 
@@ -130,11 +136,15 @@ def test_bdd_s1_golden_dataset_de_10_casos_con_cobertura_completa() -> None:
     # And incluye la trampa léxica "hoy mismo" y el caso de borde de Ingress
     by_id = {case["case_id"]: case for case in cases}
     assert "hoy mismo" in by_id["TRIAGE-02"]["inputs"]["raw_text"]
-    assert (by_id["TRIAGE-02"]["expectations"]["severity"],
-            by_id["TRIAGE-02"]["expectations"]["recommended_team"]) == ("P2", "Security-IAM")
+    assert (
+        by_id["TRIAGE-02"]["expectations"]["severity"],
+        by_id["TRIAGE-02"]["expectations"]["recommended_team"],
+    ) == ("P2", "Security-IAM")
     assert "Ingress" in by_id["TRIAGE-10"]["inputs"]["raw_text"]
-    assert (by_id["TRIAGE-10"]["expectations"]["severity"],
-            by_id["TRIAGE-10"]["expectations"]["recommended_team"]) == ("P1", "Platform-SRE")
+    assert (
+        by_id["TRIAGE-10"]["expectations"]["severity"],
+        by_id["TRIAGE-10"]["expectations"]["recommended_team"],
+    ) == ("P1", "Platform-SRE")
     # And el IDOR no contiene "urgente" ni "502"
     idor = by_id["TRIAGE-06"]["inputs"]["raw_text"].lower()
     assert "company_id" in idor and "urgente" not in idor and "502" not in idor
@@ -145,8 +155,13 @@ def test_bdd_s1_golden_dataset_de_10_casos_con_cobertura_completa() -> None:
 
 def test_bdd_s1b_carga_rechaza_inputs_con_llaves_inesperadas(tmp_path: Path) -> None:
     # Given un caso cuyos inputs traen una llave adicional
-    bad = [{"case_id": "TRIAGE-X", "inputs": {"incident_id": "INC-1", "raw_text": "x", "title": "t"},
-            "expectations": {}}]
+    bad = [
+        {
+            "case_id": "TRIAGE-X",
+            "inputs": {"incident_id": "INC-1", "raw_text": "x", "title": "t"},
+            "expectations": {},
+        }
+    ]
     path = tmp_path / "bad.json"
     path.write_text(json.dumps(bad), encoding="utf-8")
     # When / Then la carga falla nombrando el caso
@@ -155,7 +170,11 @@ def test_bdd_s1b_carga_rechaza_inputs_con_llaves_inesperadas(tmp_path: Path) -> 
 
 
 # --- Escenario 2: severidad y equipo exactos -----------------------------------------
-EXPECTED_P0_BACKEND = {"severity": "P0", "recommended_team": "Backend-Core", "expected_agent_strategy": "langgraph_agent"}
+EXPECTED_P0_BACKEND = {
+    "severity": "P0",
+    "recommended_team": "Backend-Core",
+    "expected_agent_strategy": "langgraph_agent",
+}
 
 
 @pytest.mark.parametrize(
@@ -168,7 +187,9 @@ EXPECTED_P0_BACKEND = {"severity": "P0", "recommended_team": "Backend-Core", "ex
     ],
     ids=["acierto-total", "fallo-total", "solo-severidad", "salida-vacia"],
 )
-def test_bdd_s2_severity_y_team_exact_match(outputs: dict, expected_severity: str, expected_team: str) -> None:
+def test_bdd_s2_severity_y_team_exact_match(
+    outputs: dict, expected_severity: str, expected_team: str
+) -> None:
     # Given un caso cuya verdad de referencia es P0 para Backend-Core
     # When se califica la clasificación
     severity = severity_exact_match(outputs=outputs, expectations=EXPECTED_P0_BACKEND)
@@ -189,18 +210,37 @@ def test_bdd_s2_severity_y_team_exact_match(outputs: dict, expected_severity: st
 @pytest.mark.parametrize(
     ("outputs", "expected", "reason_fragment"),
     [
-        ({"severity": "P0", "recommended_team": "Backend-Core", "strategy": "langgraph_agent"}, "yes", "válido"),
+        (
+            {"severity": "P0", "recommended_team": "Backend-Core", "strategy": "langgraph_agent"},
+            "yes",
+            "válido",
+        ),
         ({"severity": "P9", "recommended_team": "Backend-Core", "strategy": "langgraph_agent"}, "no", "'P9'"),
-        ({"severity": "P1", "recommended_team": "Frontend-Team", "strategy": "langgraph_agent"},
-         "no", "'Frontend-Team'"),
-        ({"severity": "P0", "recommended_team": "Backend-Core", "strategy": "heuristic_fallback"},
-         "no", "Degradación silenciosa"),
-        ({"severity": "P0", "recommended_team": "Backend-Core", "strategy": "heuristic_baseline"},
-         "no", "Baseline determinista"),
+        (
+            {"severity": "P1", "recommended_team": "Frontend-Team", "strategy": "langgraph_agent"},
+            "no",
+            "'Frontend-Team'",
+        ),
+        (
+            {"severity": "P0", "recommended_team": "Backend-Core", "strategy": "heuristic_fallback"},
+            "no",
+            "Degradación silenciosa",
+        ),
+        (
+            {"severity": "P0", "recommended_team": "Backend-Core", "strategy": "heuristic_baseline"},
+            "no",
+            "Baseline determinista",
+        ),
         ({"severity": "P0", "recommended_team": "Backend-Core"}, "no", "None"),
     ],
-    ids=["agente-valido", "severidad-invalida", "equipo-invalido", "fallback-silencioso", "baseline",
-         "sin-strategy"],
+    ids=[
+        "agente-valido",
+        "severidad-invalida",
+        "equipo-invalido",
+        "fallback-silencioso",
+        "baseline",
+        "sin-strategy",
+    ],
 )
 def test_bdd_s3_domain_contract_and_strategy(outputs: dict, expected: str, reason_fragment: str) -> None:
     # Given que se espera la estrategia langgraph_agent
@@ -276,7 +316,10 @@ def test_bdd_s5_dos_corridas_nombradas_en_mlflow_sin_modificar_src(
 
     # When se ejecuta la evaluación comparativa con --skip-judge
     metrics = run_triage_eval.run(
-        skip_judge=True, tracking_uri=tracking_uri, classifiers=classifiers, prepare_environment=fake_prepare,
+        skip_judge=True,
+        tracking_uri=tracking_uri,
+        classifiers=classifiers,
+        prepare_environment=fake_prepare,
     )
 
     # Then el entorno se preparó una sola vez antes de las corridas

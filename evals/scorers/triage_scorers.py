@@ -73,7 +73,9 @@ def domain_contract_and_strategy(outputs: dict, expectations: dict) -> Feedback:
     if team not in VALID_TEAMS:
         violations.append(f"recommended_team={team!r} fuera de {sorted(VALID_TEAMS)}")
     if violations:
-        return Feedback(value="no", rationale="Violación del contrato de dominio: " + "; ".join(violations) + ".")
+        return Feedback(
+            value="no", rationale="Violación del contrato de dominio: " + "; ".join(violations) + "."
+        )
 
     if strategy == want:
         return Feedback(
@@ -185,7 +187,9 @@ Un rationale vacío, genérico o puramente mecánico que no permita verificar es
 """Rúbrica v1, conservada solo para recalibraciones comparativas (``evals.calibrate_triage_judge``)."""
 
 
-def build_triage_rationale_judge(judge_model: Optional[str] = None, rubric_version: str = JUDGE_RUBRIC_VERSION):
+def build_triage_rationale_judge(
+    judge_model: Optional[str] = None, rubric_version: str = JUDGE_RUBRIC_VERSION
+):
     """Juez LLM ``triage_rationale_quality`` (rúbrica ``JUDGE_RUBRIC_VERSION``) sobre ``gemini:/<modelo>``.
 
     Modelo: argumento explícito → ``GEMINI_JUDGE_MODEL`` → ``gemini-2.5-flash``. Construirlo no

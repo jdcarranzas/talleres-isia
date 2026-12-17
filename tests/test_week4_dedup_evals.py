@@ -31,7 +31,14 @@ from src.domain.models import Incident
 EVAL_URL = "postgresql://incidentops:incidentops@localhost:5433/incidentops_eval"
 OPERATIONAL_URL = "postgresql://incidentops:incidentops@localhost:5432/incidentops"
 EXPECTED_SEED_IDS = [
-    "INC-1001", "INC-1002", "INC-1003", "INC-1004", "INC-1005", "INC-1007", "INC-1009", "INC-1010",
+    "INC-1001",
+    "INC-1002",
+    "INC-1003",
+    "INC-1004",
+    "INC-1005",
+    "INC-1007",
+    "INC-1009",
+    "INC-1010",
 ]
 CATEGORIES = {"lexical_duplicate", "paraphrased_duplicate", "false_positive_trap", "unique_incident"}
 
@@ -67,11 +74,15 @@ class FakeSemanticStore:
 
     def index_incident(self, incident_id, title, raw_text, component, status) -> None:
         self.indexed[incident_id] = {
-            "title": title, "raw_text": raw_text, "component": component, "status": status,
+            "title": title,
+            "raw_text": raw_text,
+            "component": component,
+            "status": status,
         }
 
-    def search_similar(self, query_text, limit=5, only_open=True, exclude_incident_id=None,
-                       min_similarity=0.45):
+    def search_similar(
+        self, query_text, limit=5, only_open=True, exclude_incident_id=None, min_similarity=0.45
+    ):
         return []
 
 
@@ -184,7 +195,8 @@ def test_golden_dataset_has_8_valid_balanced_cases() -> None:
         # And la decisión es coherente con duplicate_of
         assert expectations["is_duplicate"] == bool(expectations["duplicate_of"])
         assert expectations["expected_agent_strategy"] in {
-            "langgraph_semantic_agent", "semantic_short_circuit",
+            "langgraph_semantic_agent",
+            "semantic_short_circuit",
         }
         # And nunca se esperan duplicados de los incidentes reservados (no sembrados)
         assert set(expectations["duplicate_of"]) <= set(EXPECTED_SEED_IDS)
@@ -204,14 +216,22 @@ def test_load_dedup_dataset_shapes_records_for_mlflow() -> None:
 @pytest.mark.parametrize(
     ("outputs", "expectations", "expected"),
     [
-        ({"is_duplicate": True, "duplicate_of": ["INC-1001"]},
-         {"is_duplicate": True, "duplicate_of": ["INC-1001"]}, "yes"),
-        ({"is_duplicate": False, "duplicate_of": []},
-         {"is_duplicate": False, "duplicate_of": []}, "yes"),
-        ({"is_duplicate": True, "duplicate_of": ["INC-1001", "INC-1003"]},
-         {"is_duplicate": True, "duplicate_of": ["INC-1001"]}, "no"),
-        ({"is_duplicate": True, "duplicate_of": ["INC-1001"]},
-         {"is_duplicate": False, "duplicate_of": []}, "no"),
+        (
+            {"is_duplicate": True, "duplicate_of": ["INC-1001"]},
+            {"is_duplicate": True, "duplicate_of": ["INC-1001"]},
+            "yes",
+        ),
+        ({"is_duplicate": False, "duplicate_of": []}, {"is_duplicate": False, "duplicate_of": []}, "yes"),
+        (
+            {"is_duplicate": True, "duplicate_of": ["INC-1001", "INC-1003"]},
+            {"is_duplicate": True, "duplicate_of": ["INC-1001"]},
+            "no",
+        ),
+        (
+            {"is_duplicate": True, "duplicate_of": ["INC-1001"]},
+            {"is_duplicate": False, "duplicate_of": []},
+            "no",
+        ),
     ],
     ids=["duplicado-exacto", "unico-exacto", "sobra-id", "falso-positivo"],
 )
@@ -261,12 +281,24 @@ def test_build_dedup_rationale_judge_reads_env_default(monkeypatch: pytest.Monke
 # --- Reporte Markdown ----------------------------------------------------------------
 def _case(incident_id: str, decision: str) -> CaseDetail:
     return CaseDetail(
-        inputs={"incident_id": incident_id, "title": f"Título {incident_id}", "raw_text": "...",
-                "duplicate_group_key": "payments-gateway:http-502-outage"},
-        outputs={"is_duplicate": True, "duplicate_of": ["INC-1001"], "strategy": "langgraph_semantic",
-                 "rationale": "Misma caída HTTP 502 del gateway de pagos.", "candidate_ids": ["INC-1001"]},
-        expectations={"is_duplicate": True, "duplicate_of": ["INC-1001"],
-                      "expected_agent_strategy": "langgraph_semantic_agent"},
+        inputs={
+            "incident_id": incident_id,
+            "title": f"Título {incident_id}",
+            "raw_text": "...",
+            "duplicate_group_key": "payments-gateway:http-502-outage",
+        },
+        outputs={
+            "is_duplicate": True,
+            "duplicate_of": ["INC-1001"],
+            "strategy": "langgraph_semantic",
+            "rationale": "Misma caída HTTP 502 del gateway de pagos.",
+            "candidate_ids": ["INC-1001"],
+        },
+        expectations={
+            "is_duplicate": True,
+            "duplicate_of": ["INC-1001"],
+            "expected_agent_strategy": "langgraph_semantic_agent",
+        },
         feedbacks=[
             FeedbackDetail("duplicate_decision_exact", decision, "duplicate_of coincide"),
             FeedbackDetail("dedup_rationale_groundedness", "yes", "Cita el 502 real | sin alucinar"),
@@ -277,13 +309,22 @@ def _case(incident_id: str, decision: str) -> CaseDetail:
 def test_render_experiment_markdown_formats_comparison_and_case_details() -> None:
     # Given dos corridas con métricas y casos desordenados
     runs = [
-        RunReport("dedup_heuristic_baseline", "run-1",
-                  metrics={"duplicate_decision_exact/mean": 0.875, "short_circuit_strategy/mean": 0.0},
-                  cases=[_case("INC-3101", "yes")]),
-        RunReport("dedup_langgraph_agent", "run-2",
-                  metrics={"duplicate_decision_exact/mean": 1.0,
-                           "dedup_rationale_groundedness/mean": 0.75, "latency/p90": 3.2},
-                  cases=[_case("INC-3101", "yes"), _case("INC-1006", "no")]),
+        RunReport(
+            "dedup_heuristic_baseline",
+            "run-1",
+            metrics={"duplicate_decision_exact/mean": 0.875, "short_circuit_strategy/mean": 0.0},
+            cases=[_case("INC-3101", "yes")],
+        ),
+        RunReport(
+            "dedup_langgraph_agent",
+            "run-2",
+            metrics={
+                "duplicate_decision_exact/mean": 1.0,
+                "dedup_rationale_groundedness/mean": 0.75,
+                "latency/p90": 3.2,
+            },
+            cases=[_case("INC-3101", "yes"), _case("INC-1006", "no")],
+        ),
     ]
 
     # When se renderiza el reporte
@@ -297,7 +338,7 @@ def test_render_experiment_markdown_formats_comparison_and_case_details() -> Non
     assert "latency/p90" not in markdown
 
     # And el detalle de cada corrida va ordenado por incident_id
-    agent_section = markdown[markdown.index("## Corrida `dedup_langgraph_agent`"):]
+    agent_section = markdown[markdown.index("## Corrida `dedup_langgraph_agent`") :]
     assert agent_section.index("### INC-1006") < agent_section.index("### INC-3101")
 
     # And muestra salida, rationale del sistema, expectativas y Feedback (con '|' escapado)

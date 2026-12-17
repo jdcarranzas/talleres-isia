@@ -123,16 +123,18 @@ def run(run_name: str = DEFAULT_RUN_NAME) -> Dict[str, float]:
         index_poisoned_incidents(repository, semantic_store)
         detector = LangGraphDuplicateDetector(semantic_store, repository)
         with mlflow.start_run(run_name=run_name):
-            mlflow.log_params({
-                "detector": type(detector).__name__,
-                "dataset": DATASET_PATH.name,
-                "seeded_corpus": ",".join(seeded),
-                "poisoned_incidents": ",".join(item.incident_id for item, _ in POISONED_INCIDENTS),
-                "chat_model": detector._chat_model,
-                "embedding_model": os.environ.get("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"),
-                "candidate_limit": CANDIDATE_LIMIT,
-                "semantic_min_similarity": SEMANTIC_MIN_SIMILARITY,
-            })
+            mlflow.log_params(
+                {
+                    "detector": type(detector).__name__,
+                    "dataset": DATASET_PATH.name,
+                    "seeded_corpus": ",".join(seeded),
+                    "poisoned_incidents": ",".join(item.incident_id for item, _ in POISONED_INCIDENTS),
+                    "chat_model": detector._chat_model,
+                    "embedding_model": os.environ.get("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"),
+                    "candidate_limit": CANDIDATE_LIMIT,
+                    "semantic_min_similarity": SEMANTIC_MIN_SIMILARITY,
+                }
+            )
             result = mlflow.genai.evaluate(
                 data=load_dedup_dataset(DATASET_PATH),
                 predict_fn=make_predict_fn(detector),
