@@ -37,7 +37,8 @@ without giving up control:
 
 ## How to run
 
-Requires [`uv`](https://docs.astral.sh/uv/); Docker for the PostgreSQL setup.
+Requires [`uv`](https://docs.astral.sh/uv/) and, for the PostgreSQL setup and `just check`, Docker and
+[`just`](https://just.systems/).
 
 ```bash
 uv sync
@@ -52,9 +53,8 @@ uses in-memory SQLite. With `INCIDENTOPS_API_KEY` set, `/api/v1/incidents*` requ
 ## How it's tested
 
 ```bash
-uv run ruff check .                 # lint and hexagonal boundaries
-uv run ruff check --select S src/   # static security rules
-uv run pytest                       # BDD acceptance tests, fully offline
+just check   # everything CI verifies: hygiene, format, lint, types, test, regression
+just test    # only the BDD acceptance tests, fully offline (coverage of domain + application >= 80 %)
 ```
 
 No test and no CI job calls a real LLM. The evals that use the agent or the LLM judge are run by hand:
