@@ -69,9 +69,7 @@ class PostgresIncidentRepository:
         self._lock = threading.Lock()
 
     def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(
-            self.database_url, row_factory=dict_row, connect_timeout=self._connect_timeout
-        )
+        return psycopg.connect(self.database_url, row_factory=dict_row, connect_timeout=self._connect_timeout)
 
     def _ensure_schema(self) -> None:
         if self._schema_ready:

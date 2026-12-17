@@ -156,6 +156,6 @@ class HealthResponse(BaseModel):
 
     @classmethod
     def from_flag(cls, healthy: bool) -> "HealthResponse":
-        return cls(status="ok", database="connected") if healthy else cls(
-            status="error", database="unavailable"
+        return (
+            cls(status="ok", database="connected") if healthy else cls(status="error", database="unavailable")
         )

@@ -139,9 +139,7 @@ class IncidentRepository:
                 severity=row["severity"],
                 status=row["status"],
                 created_at=datetime.fromisoformat(row["created_at"]),
-                resolved_at=(
-                    datetime.fromisoformat(row["resolved_at"]) if row["resolved_at"] else None
-                ),
+                resolved_at=(datetime.fromisoformat(row["resolved_at"]) if row["resolved_at"] else None),
             )
             sla_eval = evaluate_sla_status(incident, reference_time=reference_time)
             results.append(
@@ -160,9 +158,7 @@ class IncidentRepository:
 def _run_benchmark() -> None:
     parser = argparse.ArgumentParser(description="Benchmark de consultas en IncidentRepository")
     parser.add_argument("--records", type=int, default=10000, help="Cantidad de registros a sembrar")
-    parser.add_argument(
-        "--iterations", type=int, default=20, help="Número de consultas consecutivas a medir"
-    )
+    parser.add_argument("--iterations", type=int, default=20, help="Número de consultas consecutivas a medir")
     args = parser.parse_args()
 
     repo = IncidentRepository()
@@ -191,4 +187,3 @@ def _run_benchmark() -> None:
 
 if __name__ == "__main__":
     _run_benchmark()
-

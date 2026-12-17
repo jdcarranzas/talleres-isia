@@ -195,7 +195,7 @@ def collect_run_reports(experiment_name: str, run_name: Optional[str] = None) ->
             continue
         seen.add(name)
         metrics = {
-            column[len(_METRIC_PREFIX):]: float(value)
+            column[len(_METRIC_PREFIX) :]: float(value)
             for column, value in row.items()
             if column.startswith(_METRIC_PREFIX) and value is not None and not _is_nan(value)
         }

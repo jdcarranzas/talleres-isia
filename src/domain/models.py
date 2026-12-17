@@ -12,15 +12,15 @@ ImpactScope = Literal["global", "shared", "individual", "non_production"]
 """Radio de afectación del incidente; junto al síntoma determina la severidad."""
 
 SymptomCategory = Literal[
-    "tenant_leak",       # brecha de aislamiento multi-tenant / fuga de datos
-    "http_5xx",          # errores 5xx / indisponibilidad
-    "connection_pool",   # saturación de conexiones en infraestructura compartida
-    "cert_expiry",       # vencimiento de certificados
-    "auth",              # bloqueo de cuenta / credenciales
-    "export_latency",    # lentitud en exportaciones (batch)
-    "latency",           # lentitud en consultas / dashboards
-    "ui",                # cambios cosméticos
-    "other",             # sin señales reconocidas -> revisión humana
+    "tenant_leak",  # brecha de aislamiento multi-tenant / fuga de datos
+    "http_5xx",  # errores 5xx / indisponibilidad
+    "connection_pool",  # saturación de conexiones en infraestructura compartida
+    "cert_expiry",  # vencimiento de certificados
+    "auth",  # bloqueo de cuenta / credenciales
+    "export_latency",  # lentitud en exportaciones (batch)
+    "latency",  # lentitud en consultas / dashboards
+    "ui",  # cambios cosméticos
+    "other",  # sin señales reconocidas -> revisión humana
 ]
 
 SEVERITY_RANK: Dict[SeverityLevel, int] = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
@@ -112,6 +112,7 @@ class TriageResult:
             f"symptom_category={self.symptom_category} | "
             f"duplicate_group_key={self.duplicate_group_key}"
         )
+
 
 @dataclass(frozen=True)
 class DuplicateGroup:

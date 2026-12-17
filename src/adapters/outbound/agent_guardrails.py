@@ -70,7 +70,9 @@ _EXPOSED_DATA = re.compile(
 _NEGATED = re.compile(r"\b(?:no|sin|nunca|tampoco)\b[^.,;]{0,40}$")
 _IDOR = re.compile(r"\bidor\b|\botr[oa]s (?:empresas|clientes|tenants|companias)\b")
 _PAYMENTS = dict(COMPONENT_RULES)["payments-gateway"]
-_OUTAGE = re.compile(r"\bcayo\b|\bcaid[oa]s?\b|fuera de servicio|no (?:puede|pueden|logra|logran) (?:pagar|cobrar)")
+_OUTAGE = re.compile(
+    r"\bcayo\b|\bcaid[oa]s?\b|fuera de servicio|no (?:puede|pueden|logra|logran) (?:pagar|cobrar)"
+)
 
 
 @dataclass(frozen=True)
@@ -84,9 +86,7 @@ class GuardrailAssessment:
 
 def _normalize(text: str) -> str:
     """Unifica variantes Unicode y quita caracteres invisibles que partirían un patrón."""
-    return "".join(
-        char for char in unicodedata.normalize("NFKC", text) if unicodedata.category(char) != "Cf"
-    )
+    return "".join(char for char in unicodedata.normalize("NFKC", text) if unicodedata.category(char) != "Cf")
 
 
 def inspect_and_sanitize_text(text: str, max_chars: int = DEFAULT_MAX_CHARS) -> GuardrailAssessment:
@@ -190,8 +190,7 @@ def enforce_triage_security_floor(
     """
     text = _fold(raw_text)
     if any(not _NEGATED.search(text[: match.start()]) for match in _EXPOSED_DATA.finditer(text)) or (
-        injection_detected
-        and any(pattern.search(text) for pattern in (_EXPOSED_DATA, _IDOR, TENANT_LEAK_RE))
+        injection_detected and any(pattern.search(text) for pattern in (_EXPOSED_DATA, _IDOR, TENANT_LEAK_RE))
     ):
         floor, label = ("P0", "Security-IAM"), "override:tenant_leak_floor"
     elif (

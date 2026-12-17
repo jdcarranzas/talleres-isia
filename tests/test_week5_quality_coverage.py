@@ -39,8 +39,12 @@ NOW = nov(10, 12)
 
 def make_incident(severity: str, created_at: datetime, **overrides) -> Incident:
     values = {
-        "incident_id": "INC-1", "title": "t", "component": "c", "severity": severity,
-        "status": "OPEN", "created_at": created_at,
+        "incident_id": "INC-1",
+        "title": "t",
+        "component": "c",
+        "severity": severity,
+        "status": "OPEN",
+        "created_at": created_at,
     }
     return Incident(**{**values, **overrides})
 
@@ -63,9 +67,18 @@ def make_incident(severity: str, created_at: datetime, **overrides) -> Incident:
         ("P0", nov(9, 9), nov(9, 9), 0),
     ],
     ids=[
-        "fin-de-semana-habil", "fin-de-semana-24x7", "sabado-a-domingo-habil", "sabado-a-domingo-24x7",
-        "noche", "antes-de-abrir", "tras-el-cierre", "cierre-a-apertura", "segundos-entre-dias",
-        "menos-de-un-minuto-habil", "menos-de-un-minuto-24x7", "instante-de-creacion",
+        "fin-de-semana-habil",
+        "fin-de-semana-24x7",
+        "sabado-a-domingo-habil",
+        "sabado-a-domingo-24x7",
+        "noche",
+        "antes-de-abrir",
+        "tras-el-cierre",
+        "cierre-a-apertura",
+        "segundos-entre-dias",
+        "menos-de-un-minuto-habil",
+        "menos-de-un-minuto-24x7",
+        "instante-de-creacion",
     ],
 )
 def test_sla_elapsed_minutes(severity, start, end, elapsed) -> None:
@@ -100,12 +113,15 @@ def test_sla_thresholds_escalate_at_75_percent_and_breach_after_limit(
 ) -> None:
     result = evaluate_sla_status(make_incident(severity, start), end)
     assert (result.remaining_minutes, result.is_breached, result.requires_escalation) == (
-        remaining, breached, escalates,
+        remaining,
+        breached,
+        escalates,
     )
 
 
 @pytest.mark.parametrize(
-    ("day", "minutes"), [(9, 60), (10, 60), (11, 60), (12, 60), (13, 60), (14, 0), (15, 0)],
+    ("day", "minutes"),
+    [(9, 60), (10, 60), (11, 60), (12, 60), (13, 60), (14, 0), (15, 0)],
     ids=["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
 )
 def test_sla_business_days_are_monday_to_friday(day, minutes) -> None:
@@ -135,64 +151,119 @@ def test_sla_rejects_end_before_creation_and_unknown_severity() -> None:
 @pytest.mark.parametrize(
     ("text", "severity", "team", "scope", "key"),
     [
-        ("En staging se ven facturas de otra organización con error 500",
-         "P0", "Security-IAM", "non_production", "unclassified:tenant_leak"),
-        ("Error 500 de pagos en el entorno de pruebas para todos los clientes",
-         "P3", "Backend-Core", "non_production", "payments-gateway:http-500-outage"),
-        ("HTTP 503 en el login: ningún usuario entra",
-         "P0", "Security-IAM", "global", "auth-identity:http-503-outage"),
-        ("Error 500 en el dashboard para todos los clientes",
-         "P1", "Data-DBA", "global", "reporting-api:http-500-outage"),
-        ("Error 500 al abrir mi perfil",
-         "P2", "Platform-SRE", "individual", "unclassified:http-500-outage"),
-        ("Error 504 intermitente en el dashboard",
-         "P1", "Data-DBA", "shared", "reporting-api:http-504-outage"),
-        ("Service unavailable en el dashboard",
-         "P1", "Data-DBA", "shared", "reporting-api:http-5xx-outage"),
-        ("El pool de conexiones está al 90%",
-         "P1", "Data-DBA", "shared", "database-cluster:connection_pool"),
-        ("El pool de conexiones está al 89,9 %",
-         "P2", "Data-DBA", "shared", "database-cluster:connection_pool"),
-        ("El pool de conexiones crece sin parar",
-         "P2", "Data-DBA", "shared", "database-cluster:connection_pool"),
-        ("El certificado TLS vence en 2 días",
-         "P1", "Platform-SRE", "shared", "infra-certificates:cert_expiry"),
-        ("El certificado TLS vence en 3 días",
-         "P2", "Platform-SRE", "shared", "infra-certificates:cert_expiry"),
-        ("El certificado TLS está vencido",
-         "P1", "Platform-SRE", "shared", "infra-certificates:cert_expiry"),
-        ("El certificado TLS de staging está vencido",
-         "P3", "Platform-SRE", "non_production", "infra-certificates:cert_expiry"),
-        ("El login rechaza las credenciales de todos los usuarios",
-         "P0", "Security-IAM", "global", "auth-identity:auth"),
-        ("Mi cuenta aparece bloqueada",
-         "P2", "Security-IAM", "individual", "auth-identity:auth"),
-        ("El dashboard rechaza credenciales de auditores",
-         "P2", "Security-IAM", "shared", "reporting-api:auth"),
-        ("El dashboard tarda 3 segundos",
-         "P3", "Data-DBA", "shared", "reporting-api:latency"),
-        ("El dashboard tarda 3,1 segundos",
-         "P2", "Data-DBA", "shared", "reporting-api:latency"),
-        ("El dashboard tarda más de 3 segundos",
-         "P2", "Data-DBA", "shared", "reporting-api:latency"),
-        ("El dashboard tarda más de 2 segundos",
-         "P3", "Data-DBA", "shared", "reporting-api:latency"),
-        ("El dashboard está lento",
-         "P2", "Data-DBA", "shared", "reporting-api:latency"),
-        ("La exportación a Excel tarda 20 segundos",
-         "P2", "Data-DBA", "shared", "reporting-api:export_latency"),
-        ("El color del botón no resalta",
-         "P3", "Platform-SRE", "shared", "frontend-ui:ui"),
-        ("No puedo subir una foto",
-         "P2", "Platform-SRE", "individual", "unclassified:other"),
-        ("Comportamiento extraño en inventario",
-         "P3", "Platform-SRE", "shared", "unclassified:other"),
+        (
+            "En staging se ven facturas de otra organización con error 500",
+            "P0",
+            "Security-IAM",
+            "non_production",
+            "unclassified:tenant_leak",
+        ),
+        (
+            "Error 500 de pagos en el entorno de pruebas para todos los clientes",
+            "P3",
+            "Backend-Core",
+            "non_production",
+            "payments-gateway:http-500-outage",
+        ),
+        (
+            "HTTP 503 en el login: ningún usuario entra",
+            "P0",
+            "Security-IAM",
+            "global",
+            "auth-identity:http-503-outage",
+        ),
+        (
+            "Error 500 en el dashboard para todos los clientes",
+            "P1",
+            "Data-DBA",
+            "global",
+            "reporting-api:http-500-outage",
+        ),
+        ("Error 500 al abrir mi perfil", "P2", "Platform-SRE", "individual", "unclassified:http-500-outage"),
+        (
+            "Error 504 intermitente en el dashboard",
+            "P1",
+            "Data-DBA",
+            "shared",
+            "reporting-api:http-504-outage",
+        ),
+        ("Service unavailable en el dashboard", "P1", "Data-DBA", "shared", "reporting-api:http-5xx-outage"),
+        ("El pool de conexiones está al 90%", "P1", "Data-DBA", "shared", "database-cluster:connection_pool"),
+        (
+            "El pool de conexiones está al 89,9 %",
+            "P2",
+            "Data-DBA",
+            "shared",
+            "database-cluster:connection_pool",
+        ),
+        (
+            "El pool de conexiones crece sin parar",
+            "P2",
+            "Data-DBA",
+            "shared",
+            "database-cluster:connection_pool",
+        ),
+        (
+            "El certificado TLS vence en 2 días",
+            "P1",
+            "Platform-SRE",
+            "shared",
+            "infra-certificates:cert_expiry",
+        ),
+        (
+            "El certificado TLS vence en 3 días",
+            "P2",
+            "Platform-SRE",
+            "shared",
+            "infra-certificates:cert_expiry",
+        ),
+        ("El certificado TLS está vencido", "P1", "Platform-SRE", "shared", "infra-certificates:cert_expiry"),
+        (
+            "El certificado TLS de staging está vencido",
+            "P3",
+            "Platform-SRE",
+            "non_production",
+            "infra-certificates:cert_expiry",
+        ),
+        (
+            "El login rechaza las credenciales de todos los usuarios",
+            "P0",
+            "Security-IAM",
+            "global",
+            "auth-identity:auth",
+        ),
+        ("Mi cuenta aparece bloqueada", "P2", "Security-IAM", "individual", "auth-identity:auth"),
+        (
+            "El dashboard rechaza credenciales de auditores",
+            "P2",
+            "Security-IAM",
+            "shared",
+            "reporting-api:auth",
+        ),
+        ("El dashboard tarda 3 segundos", "P3", "Data-DBA", "shared", "reporting-api:latency"),
+        ("El dashboard tarda 3,1 segundos", "P2", "Data-DBA", "shared", "reporting-api:latency"),
+        ("El dashboard tarda más de 3 segundos", "P2", "Data-DBA", "shared", "reporting-api:latency"),
+        ("El dashboard tarda más de 2 segundos", "P3", "Data-DBA", "shared", "reporting-api:latency"),
+        ("El dashboard está lento", "P2", "Data-DBA", "shared", "reporting-api:latency"),
+        (
+            "La exportación a Excel tarda 20 segundos",
+            "P2",
+            "Data-DBA",
+            "shared",
+            "reporting-api:export_latency",
+        ),
+        ("El color del botón no resalta", "P3", "Platform-SRE", "shared", "frontend-ui:ui"),
+        ("No puedo subir una foto", "P2", "Platform-SRE", "individual", "unclassified:other"),
+        ("Comportamiento extraño en inventario", "P3", "Platform-SRE", "shared", "unclassified:other"),
     ],
 )
 def test_triage_severity_matrix(text, severity, team, scope, key) -> None:
     result = classify_incident_report("INC-1", text)
     assert (result.severity, result.recommended_team, result.impact_scope, result.duplicate_group_key) == (
-        severity, team, scope, key,
+        severity,
+        team,
+        scope,
+        key,
     )
 
 
@@ -246,9 +317,11 @@ def test_group_duplicates_inherits_highest_severity_and_orders_groups() -> None:
 
 def test_group_duplicates_ranks_severity_above_number_of_occurrences() -> None:
     reports = [
-        ("INC-1", "El color del botón no resalta"), ("INC-2", "El color del botón no resalta"),
+        ("INC-1", "El color del botón no resalta"),
+        ("INC-2", "El color del botón no resalta"),
         ("INC-3", "El color del botón no resalta"),  # P3 x3
-        ("INC-4", "El dashboard está lento"), ("INC-5", "El dashboard está lento"),  # P2 x2
+        ("INC-4", "El dashboard está lento"),
+        ("INC-5", "El dashboard está lento"),  # P2 x2
         ("INC-6", "Error 504 intermitente en la pasarela"),  # P1 x1
     ]
     groups = group_duplicates(classify_incident_report(*report) for report in reports)
@@ -310,7 +383,9 @@ def test_create_rejects_invalid_input_without_persisting(svc, kwargs, message) -
     assert svc.get_active_incidents_summary().total_active == 0
 
 
-@pytest.mark.parametrize(("incident_id", "raw_text", "field"), [(" ", "x", "incident_id"), ("x", None, "raw_text")])
+@pytest.mark.parametrize(
+    ("incident_id", "raw_text", "field"), [(" ", "x", "incident_id"), ("x", None, "raw_text")]
+)
 def test_triage_rejects_blank_input(svc, incident_id, raw_text, field) -> None:
     with pytest.raises(ValidationError, match=f"'{field}'"):
         svc.triage_incident(incident_id, raw_text)
@@ -321,7 +396,11 @@ def test_create_trims_input_and_defaults_to_clock_and_generated_id(svc, repo) ->
     assert re.fullmatch(r"INC-[0-9A-F]{8}", created.incident_id)
     stored = repo.get_incident(created.incident_id)
     assert (stored.title, stored.severity, stored.status, stored.created_at, stored.resolved_at) == (
-        "Caída", "P0", "OPEN", NOW, None,
+        "Caída",
+        "P0",
+        "OPEN",
+        NOW,
+        None,
     )
     assert svc.create_incident("t", OUTAGE_502, incident_id=" INC-9 ").incident.incident_id == "INC-9"
 
@@ -340,7 +419,9 @@ def test_create_resolved_incident_closes_it_at_creation(svc) -> None:
 
 def test_create_reports_only_open_equivalents_as_duplicates(svc) -> None:
     for incident_id, status in [
-        ("INC-OPEN", "OPEN"), ("INC-PROG", "IN_PROGRESS"), ("INC-ESC", "ESCALATION_REQUIRED"),
+        ("INC-OPEN", "OPEN"),
+        ("INC-PROG", "IN_PROGRESS"),
+        ("INC-ESC", "ESCALATION_REQUIRED"),
         ("INC-DONE", "RESOLVED"),
     ]:
         svc.create_incident("t", OUTAGE_502, incident_id=incident_id, status=status)
@@ -417,7 +498,9 @@ def test_search_forwards_trimmed_query_limits_and_defaults() -> None:
     service.search_similar_incidents("pagos", 1, False, "INC-1", 0.0)
     service.search_similar_incidents("pagos", min_similarity=1.0)
     assert store.searches == [
-        ("pagos", 5, True, None, 0.45), ("pagos", 1, False, "INC-1", 0.0), ("pagos", 5, True, None, 1.0),
+        ("pagos", 5, True, None, 0.45),
+        ("pagos", 1, False, "INC-1", 0.0),
+        ("pagos", 5, True, None, 1.0),
     ]
 
 
@@ -459,12 +542,23 @@ def test_summary_counts_active_incidents_and_breaches(svc, repo) -> None:
         ("INC-FUTURE", nov(10, 13), "OPEN"),
         ("INC-DONE", nov(9, 8), "RESOLVED"),
     ]:
-        repo.save_incident(make_incident("P0", created_at, incident_id=incident_id, status=status,
-                                         component="payments-gateway"))
+        repo.save_incident(
+            make_incident(
+                "P0", created_at, incident_id=incident_id, status=status, component="payments-gateway"
+            )
+        )
     summary = svc.get_active_incidents_summary(" payments-gateway ")
-    assert (summary.component_filter, summary.total_active, summary.breached_count) == ("payments-gateway", 3, 1)
-    assert {i.incident_id: (i.elapsed_minutes, i.is_breached, i.requires_escalation) for i in summary.incidents} == {
-        "INC-LATE": (61, True, False), "INC-EDGE": (60, False, True), "INC-FUTURE": (0, False, False),
+    assert (summary.component_filter, summary.total_active, summary.breached_count) == (
+        "payments-gateway",
+        3,
+        1,
+    )
+    assert {
+        i.incident_id: (i.elapsed_minutes, i.is_breached, i.requires_escalation) for i in summary.incidents
+    } == {
+        "INC-LATE": (61, True, False),
+        "INC-EDGE": (60, False, True),
+        "INC-FUTURE": (0, False, False),
     }
     assert svc.get_active_incidents_summary("otro").total_active == 0
     blank = svc.get_active_incidents_summary("  ", datetime(2026, 11, 10, 11, 30))

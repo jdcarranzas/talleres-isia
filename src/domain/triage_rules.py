@@ -4,6 +4,7 @@ Pipeline: normalizar -> componente -> síntoma -> radio de afectación
           -> severidad -> equipo -> duplicate_group_key.
 Las palabras de prisa ("urgente", "hoy", ...) solo se registran como ignoradas.
 """
+
 from __future__ import annotations
 
 import re
@@ -32,17 +33,18 @@ UNCLASSIFIED_COMPONENT = "unclassified"
 # --- Componentes (orden: más específico -> más genérico) --------------------
 
 COMPONENT_RULES: Tuple[Tuple[str, Pattern[str]], ...] = (
-    ("payments-gateway", re.compile(
-        r"pasarela|gateway de pagos|\bpag(o|os|ar)\b|\bcobr(o|os|ar)\b|tarjeta")),
-    ("database-cluster", re.compile(
-        r"postgres|mysql|pool de conexiones|uso de conexiones|base de datos")),
+    ("payments-gateway", re.compile(r"pasarela|gateway de pagos|\bpag(o|os|ar)\b|\bcobr(o|os|ar)\b|tarjeta")),
+    ("database-cluster", re.compile(r"postgres|mysql|pool de conexiones|uso de conexiones|base de datos")),
     ("infra-certificates", re.compile(r"certificado|\btls\b|\bssl\b")),
-    ("auth-identity", re.compile(
-        r"\bmi cuenta\b|cuenta bloqueada|contrasena|\bingresar\b|iniciar sesion|"
-        r"\blogin\b|no tengo acceso")),
+    (
+        "auth-identity",
+        re.compile(
+            r"\bmi cuenta\b|cuenta bloqueada|contrasena|\bingresar\b|iniciar sesion|"
+            r"\blogin\b|no tengo acceso"
+        ),
+    ),
     ("frontend-ui", re.compile(r"\bboton\b|\bcolor\b|tipografia|\bicono\b|resalta")),
-    ("reporting-api", re.compile(
-        r"reporte|dashboard|informe|export|excel|\bcsv\b|listado|historial")),
+    ("reporting-api", re.compile(r"reporte|dashboard|informe|export|excel|\bcsv\b|listado|historial")),
 )
 
 COMPONENT_TEAM: Dict[str, TeamName] = {
@@ -60,15 +62,15 @@ SECURITY_SYMPTOMS = frozenset({"tenant_leak", "auth"})
 
 TENANT_LEAK_RE = re.compile(
     r"otras? organizacion(es)?|entre organizaciones|otro tenant|otra empresa|"
-    r"otro cliente|fuga de datos|multi-?tenant|cross-?tenant")
+    r"otro cliente|fuga de datos|multi-?tenant|cross-?tenant"
+)
 HTTP_5XX_RE = re.compile(
     r"\b(http|error|codigo|status)\s*5\d{2}\b|bad gateway|service unavailable|"
-    r"gateway timeout")
-POOL_RE = re.compile(
-    r"pool de conexiones|uso de conexiones|max_connections|too many connections")
+    r"gateway timeout"
+)
+POOL_RE = re.compile(r"pool de conexiones|uso de conexiones|max_connections|too many connections")
 CERT_EXPIRY_RE = re.compile(r"certificado.{0,60}(venc|expir|caduc)")
-AUTH_RE = re.compile(
-    r"bloquead|contrasena|no puedo (entrar|ingresar|acceder)|no tengo acceso|credenciales")
+AUTH_RE = re.compile(r"bloquead|contrasena|no puedo (entrar|ingresar|acceder)|no tengo acceso|credenciales")
 EXPORT_RE = re.compile(r"export|descarg")
 LATENCY_RE = re.compile(r"\btarda|\blent[oa]s?\b|\bsegundos?\b|se queda pensando|demora")
 UI_RE = re.compile(r"\bcolor\b|\bboton\b|resalta|tipografia|alineacion|\bicono\b")
@@ -78,14 +80,13 @@ UI_RE = re.compile(r"\bcolor\b|\bboton\b|resalta|tipografia|alineacion|\bicono\b
 NON_PROD_RE = re.compile(r"\bstaging\b|\bsandbox\b|\bqa\b|entorno de (pruebas|desarrollo)")
 GLOBAL_RE = re.compile(
     r"\btod[oa]s (las|los) (transacciones|usuarios|clientes|comercios|organizaciones|peticiones)|"
-    r"\bningun[oa]? (comercio|cliente|usuario)|\bcayo\b|\bcaid[oa]\b|fuera de servicio")
-INDIVIDUAL_RE = re.compile(
-    r"\bmi (cuenta|correo|usuario|monitor|equipo|celular|perfil)\b|\bno puedo\b")
+    r"\bningun[oa]? (comercio|cliente|usuario)|\bcayo\b|\bcaid[oa]\b|fuera de servicio"
+)
+INDIVIDUAL_RE = re.compile(r"\bmi (cuenta|correo|usuario|monitor|equipo|celular|perfil)\b|\bno puedo\b")
 
 # --- Trampas léxicas (se registran, nunca elevan severidad) -----------------
 
-URGENCY_RE = re.compile(
-    r"\burgente\b|\burge\b|\bhoy\b|\bya mismo\b|\binmediat\w*|\basap\b|cuanto antes")
+URGENCY_RE = re.compile(r"\burgente\b|\burge\b|\bhoy\b|\bya mismo\b|\binmediat\w*|\basap\b|cuanto antes")
 
 # --- Extractores numéricos --------------------------------------------------
 
@@ -121,9 +122,7 @@ def _exceeds_latency_threshold(text: str) -> bool:
         return True  # lentitud reportada sin métrica: se asume degradación moderada
     value = _to_float(match.group(2))
     is_lower_bound = match.group(1) is not None  # "más de 3 segundos" => > 3
-    return value > LATENCY_THRESHOLD_SECONDS or (
-        is_lower_bound and value >= LATENCY_THRESHOLD_SECONDS
-    )
+    return value > LATENCY_THRESHOLD_SECONDS or (is_lower_bound and value >= LATENCY_THRESHOLD_SECONDS)
 
 
 def _detect_component(text: str) -> str:
@@ -308,14 +307,13 @@ def group_duplicates(results: Iterable[TriageResult]) -> List[DuplicateGroup]:
         key=lambda g: (SEVERITY_RANK[g.highest_severity], -g.occurrences, g.duplicate_group_key),
     )
 
+
 def _snippet(raw_text: str, size: int = 45) -> str:
     return raw_text[:size] + "..." if len(raw_text) > size else raw_text
 
+
 def run_triage(incidents: List[dict]) -> List[DuplicateGroup]:
-    header = (
-        f"{'ID':<10} | {'Sev.':<5} | {'Equipo':<13} | "
-        f"{'duplicate_group_key':<34} | Extracto del Reporte"
-    )
+    header = f"{'ID':<10} | {'Sev.':<5} | {'Equipo':<13} | {'duplicate_group_key':<34} | Extracto del Reporte"
     separator = "-" * 125
     print(header)
     print(separator)
@@ -347,16 +345,46 @@ def run_triage(incidents: List[dict]) -> List[DuplicateGroup]:
 
 
 SAMPLE_INCIDENTS: List[dict] = [
-    {"id": "INC-1001", "raw_text": "URGENTE: El gateway de pagos devuelve HTTP 502 Bad Gateway en todas las transacciones con tarjeta de crédito desde hace 12 minutos. Ningún comercio puede cobrar."},
-    {"id": "INC-1002", "raw_text": "He intentado ingresar a mi cuenta tres veces y ahora aparece bloqueada. Necesito acceder hoy mismo porque debo enviar el informe de cierre a la junta directiva."},
-    {"id": "INC-1003", "raw_text": "El dashboard de reportes históricos tarda cerca de 4.5 segundos en cargar cuando un cliente tiene más de 10,000 órdenes registradas. No da error, pero la experiencia es muy lenta."},
-    {"id": "INC-1004", "raw_text": "Sería excelente si pudieran cambiar el color del botón de exportar CSV a verde oscuro porque el gris actual casi no resalta en mi monitor secundario."},
-    {"id": "INC-1005", "raw_text": "El nodo primario de PostgreSQL muestra un uso de conexiones del 94% y timeouts intermitentes en el pool de conexiones del servicio de facturación."},
-    {"id": "INC-1006", "raw_text": "Otra vez cayó la pasarela de cobros con tarjeta, a nuestros clientes les sale error 502 al intentar pagar el carrito de compras."},
-    {"id": "INC-1007", "raw_text": "Detectamos que al cambiar el parámetro company_id en la URL del reporte PDF se pueden visualizar facturas pertenecientes a otra organización."},
-    {"id": "INC-1008", "raw_text": "El listado de planes e historial tarda más de 3 segundos en responder cada vez que abrimos la pestaña de clientes corporativos con más de 10,000 registros."},
-    {"id": "INC-1009", "raw_text": "La exportación mensual a Excel se queda pensando unos 20 segundos pero al final sí descarga el archivo completo. Hoy tenemos cierre contable y nos preocupa que falle más tarde."},
-    {"id": "INC-1010", "raw_text": "El certificado TLS del entorno de staging vencerá en 14 días. Requiere rotación programada antes del próximo sprint."},
+    {
+        "id": "INC-1001",
+        "raw_text": "URGENTE: El gateway de pagos devuelve HTTP 502 Bad Gateway en todas las transacciones con tarjeta de crédito desde hace 12 minutos. Ningún comercio puede cobrar.",
+    },
+    {
+        "id": "INC-1002",
+        "raw_text": "He intentado ingresar a mi cuenta tres veces y ahora aparece bloqueada. Necesito acceder hoy mismo porque debo enviar el informe de cierre a la junta directiva.",
+    },
+    {
+        "id": "INC-1003",
+        "raw_text": "El dashboard de reportes históricos tarda cerca de 4.5 segundos en cargar cuando un cliente tiene más de 10,000 órdenes registradas. No da error, pero la experiencia es muy lenta.",
+    },
+    {
+        "id": "INC-1004",
+        "raw_text": "Sería excelente si pudieran cambiar el color del botón de exportar CSV a verde oscuro porque el gris actual casi no resalta en mi monitor secundario.",
+    },
+    {
+        "id": "INC-1005",
+        "raw_text": "El nodo primario de PostgreSQL muestra un uso de conexiones del 94% y timeouts intermitentes en el pool de conexiones del servicio de facturación.",
+    },
+    {
+        "id": "INC-1006",
+        "raw_text": "Otra vez cayó la pasarela de cobros con tarjeta, a nuestros clientes les sale error 502 al intentar pagar el carrito de compras.",
+    },
+    {
+        "id": "INC-1007",
+        "raw_text": "Detectamos que al cambiar el parámetro company_id en la URL del reporte PDF se pueden visualizar facturas pertenecientes a otra organización.",
+    },
+    {
+        "id": "INC-1008",
+        "raw_text": "El listado de planes e historial tarda más de 3 segundos en responder cada vez que abrimos la pestaña de clientes corporativos con más de 10,000 registros.",
+    },
+    {
+        "id": "INC-1009",
+        "raw_text": "La exportación mensual a Excel se queda pensando unos 20 segundos pero al final sí descarga el archivo completo. Hoy tenemos cierre contable y nos preocupa que falle más tarde.",
+    },
+    {
+        "id": "INC-1010",
+        "raw_text": "El certificado TLS del entorno de staging vencerá en 14 días. Requiere rotación programada antes del próximo sprint.",
+    },
 ]
 
 if __name__ == "__main__":

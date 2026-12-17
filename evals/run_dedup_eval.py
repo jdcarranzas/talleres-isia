@@ -159,7 +159,8 @@ def run(skip_judge: bool = False) -> Dict[str, Dict[str, float]]:
                 scorers=scorers,
             )
         metrics_by_run[run_name] = {
-            key: float(value) for key, value in (result.metrics or {}).items()
+            key: float(value)
+            for key, value in (result.metrics or {}).items()
             if isinstance(value, (int, float))
         }
     _print_summary(metrics_by_run)

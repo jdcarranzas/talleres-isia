@@ -84,9 +84,7 @@ def test_seed_eval_corpus_seeds_exactly_the_8_canonical_incidents() -> None:
     inc_1001 = repository.get_incident("INC-1001")
     assert inc_1001 is not None
     assert inc_1001.duplicate_group_key == "payments-gateway:http-502-outage"
-    assert (inc_1001.severity, inc_1001.recommended_team, inc_1001.status) == (
-        "P0", "Backend-Core", "OPEN"
-    )
+    assert (inc_1001.severity, inc_1001.recommended_team, inc_1001.status) == ("P0", "Backend-Core", "OPEN")
     assert all(repository.get_incident(i).status == "OPEN" for i in seeded)
 
 

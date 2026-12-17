@@ -130,9 +130,7 @@ def evaluate_sla_status(incident: Incident, reference_time: datetime) -> SLAEval
 
     escalation_limit = int(rule.max_resolution_minutes * rule.escalation_threshold_ratio)
     requires_escalation = (
-        incident.status != "RESOLVED"
-        and not is_breached
-        and elapsed_minutes >= escalation_limit
+        incident.status != "RESOLVED" and not is_breached and elapsed_minutes >= escalation_limit
     )
 
     return SLAEvaluation(
@@ -187,13 +185,15 @@ def _demo_cases() -> List[_DemoCase]:
         _DemoCase("Cruce nocturno", "P2", _nov(9, 17), _nov(10, 9), 120),
         # --- Fin de semana: horario hábil vs 24x7 sobre el MISMO intervalo ------
         _DemoCase("Cruce fin de semana (hoy: 3720)", "P2", _nov(6, 17, 30), _nov(9, 7, 30), 30),
-        _DemoCase("Mismo intervalo en 24x7", "P0", _nov(6, 17, 30), _nov(9, 7, 30), 3720,
-                  expected_breached=True),
+        _DemoCase(
+            "Mismo intervalo en 24x7", "P0", _nov(6, 17, 30), _nov(9, 7, 30), 3720, expected_breached=True
+        ),
         _DemoCase("Íntegro en fin de semana", "P3", _nov(7, 10), _nov(8, 20), 0),
         _DemoCase("24x7 en fin de semana", "P1", _nov(7, 10), _nov(7, 11), 60),
         _DemoCase("Ejemplo lunes 09:00 (vie 16:00)", "P3", _nov(6, 16), _nov(9, 9), 180),
-        _DemoCase("Varios días con fin de semana", "P3", _nov(5, 9), _nov(10, 9), 1800,
-                  expected_breached=True),
+        _DemoCase(
+            "Varios días con fin de semana", "P3", _nov(5, 9), _nov(10, 9), 1800, expected_breached=True
+        ),
         # --- Creación fuera de horario y fronteras ------------------------------
         _DemoCase("Creado antes de abrir", "P2", _nov(9, 6), _nov(9, 9, 15), 75),
         _DemoCase("Creado tras cierre (hoy: 645, escala)", "P2", _nov(9, 22), _nov(10, 8, 45), 45),
@@ -203,14 +203,10 @@ def _demo_cases() -> List[_DemoCase]:
         _DemoCase("Entrada con zona UTC", "P2", _utc(9, 22), _utc(9, 23, 30), 60),
         # --- Umbrales P2 (escala >= 360, incumple > 480) ------------------------
         _DemoCase("Umbral: 359 no escala", "P2", _nov(9, 8), _nov(9, 13, 59), 359),
-        _DemoCase("Umbral: 360 escala", "P2", _nov(9, 8), _nov(9, 14), 360,
-                  expected_escalation=True),
-        _DemoCase("Umbral: 480 no incumple", "P2", _nov(9, 8), _nov(9, 16), 480,
-                  expected_escalation=True),
-        _DemoCase("Umbral: 481 incumple", "P2", _nov(9, 8), _nov(9, 16, 1), 481,
-                  expected_breached=True),
-        _DemoCase("RESOLVED nunca escala", "P2", _nov(9, 8), _nov(9, 14), 360,
-                  status="RESOLVED"),
+        _DemoCase("Umbral: 360 escala", "P2", _nov(9, 8), _nov(9, 14), 360, expected_escalation=True),
+        _DemoCase("Umbral: 480 no incumple", "P2", _nov(9, 8), _nov(9, 16), 480, expected_escalation=True),
+        _DemoCase("Umbral: 481 incumple", "P2", _nov(9, 8), _nov(9, 16, 1), 481, expected_breached=True),
+        _DemoCase("RESOLVED nunca escala", "P2", _nov(9, 8), _nov(9, 14), 360, status="RESOLVED"),
     ]
 
 
@@ -258,8 +254,12 @@ def _run_demo() -> int:
 
     # Caso de error: el fin es anterior a la creación.
     bad = Incident(
-        incident_id="DEMO-ERR", title="Fin anterior a creación", component="demo",
-        severity="P2", status="OPEN", created_at=_nov(10, 10),
+        incident_id="DEMO-ERR",
+        title="Fin anterior a creación",
+        component="demo",
+        severity="P2",
+        status="OPEN",
+        created_at=_nov(10, 10),
     )
     try:
         evaluate_sla_status(bad, reference_time=_nov(10, 9))

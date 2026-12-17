@@ -115,9 +115,7 @@ class IncidentService:
     # --- Hito 001 --------------------------------------------------------------
     def triage_incident(self, incident_id: str, raw_text: str) -> TriageResult:
         """Clasifica un reporte sin persistirlo (operación stateless)."""
-        return self._classify(
-            _require_text(incident_id, "incident_id"), _require_text(raw_text, "raw_text")
-        )
+        return self._classify(_require_text(incident_id, "incident_id"), _require_text(raw_text, "raw_text"))
 
     # --- Hito 002 --------------------------------------------------------------
     def get_active_incidents_summary(

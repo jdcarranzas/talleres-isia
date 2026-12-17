@@ -31,7 +31,9 @@ class UnavailableRepository:
     def get_incident(self, incident_id: str) -> Optional[Incident]:  # pragma: no cover
         raise ConnectionError
 
-    def find_open_duplicates(self, duplicate_group_key, exclude_incident_id=None) -> List[Incident]:  # pragma: no cover
+    def find_open_duplicates(
+        self, duplicate_group_key, exclude_incident_id=None
+    ) -> List[Incident]:  # pragma: no cover
         raise ConnectionError
 
     def list_active_incidents(self, component=None) -> List[Incident]:  # pragma: no cover
@@ -127,7 +129,9 @@ def test_postgres_repository_contra_base_real():
     assert repo.check_health() is True
     service = IncidentService(repo)
     reg = service.create_incident(
-        "Prueba PG", "HTTP 502 Bad Gateway en todas las transacciones de la pasarela de pagos",
-        incident_id="INC-PGTEST", created_at=datetime(2026, 11, 9, 10, 0),
+        "Prueba PG",
+        "HTTP 502 Bad Gateway en todas las transacciones de la pasarela de pagos",
+        incident_id="INC-PGTEST",
+        created_at=datetime(2026, 11, 9, 10, 0),
     )
     assert repo.get_incident("INC-PGTEST").duplicate_group_key == reg.triage.duplicate_group_key

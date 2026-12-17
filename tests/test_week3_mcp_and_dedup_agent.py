@@ -282,9 +282,7 @@ def test_mcp_tools_create_incident_and_search_similar(monkeypatch: pytest.Monkey
     store = InMemorySemanticStore()
     detector = LangGraphDuplicateDetector(store, repo)
     detector._structured_verifier = FakeVerifier(duplicate_ids=[], rationale="Sin duplicados.")
-    service = IncidentService(
-        repo, clock=lambda: NOW, semantic_store=store, duplicate_detector=detector
-    )
+    service = IncidentService(repo, clock=lambda: NOW, semantic_store=store, duplicate_detector=detector)
     monkeypatch.setattr(mcp_server, "_service", lambda: service)
 
     created = mcp_server.create_incident(

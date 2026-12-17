@@ -90,15 +90,10 @@ class HeuristicDuplicateDetector:
         duplicate_group_key: str,
     ) -> DuplicateDetectionResult:
         """Busca incidentes abiertos que comparten la clave de duplicados del dominio."""
-        matches = self._repository.find_open_duplicates(
-            duplicate_group_key, exclude_incident_id=incident_id
-        )
+        matches = self._repository.find_open_duplicates(duplicate_group_key, exclude_incident_id=incident_id)
         ids = [match.incident_id for match in matches]
         if ids:
-            rationale = (
-                f"{len(ids)} incidente(s) abierto(s) comparten la clave "
-                f"'{duplicate_group_key}'."
-            )
+            rationale = f"{len(ids)} incidente(s) abierto(s) comparten la clave '{duplicate_group_key}'."
         else:
             rationale = f"Sin incidentes abiertos con la clave '{duplicate_group_key}'."
         return DuplicateDetectionResult(
@@ -204,9 +199,7 @@ class LangGraphDuplicateDetector:
         try:
             verdict = self._verifier().invoke(messages)
         except Exception as exc:
-            result = self._heuristic_result(
-                state, f"Verificación LLM no disponible ({type(exc).__name__}); "
-            )
+            result = self._heuristic_result(state, f"Verificación LLM no disponible ({type(exc).__name__}); ")
         else:
             is_duplicate, duplicate_ids, overrides = enforce_dedup_security_guard(
                 verdict.duplicate_ids,
@@ -281,9 +274,7 @@ class LangGraphDuplicateDetector:
         )
         return [("system", _SYSTEM_PROMPT), ("human", human)], list(dict.fromkeys(patterns)), rag_flags
 
-    def _heuristic_result(
-        self, state: DuplicateDetectionState, note: str = ""
-    ) -> DuplicateDetectionResult:
+    def _heuristic_result(self, state: DuplicateDetectionState, note: str = "") -> DuplicateDetectionResult:
         heuristic = self._heuristic.detect_open_duplicates(
             state["incident_id"],
             state["title"],
@@ -316,9 +307,7 @@ class LangGraphDuplicateDetector:
         try:
             final = self._graph.invoke(state)
         except Exception as exc:
-            return self._heuristic_result(
-                state, f"Grafo de duplicados falló ({type(exc).__name__}); "
-            )
+            return self._heuristic_result(state, f"Grafo de duplicados falló ({type(exc).__name__}); ")
         result = final.get("result")
         if result is None:
             return self._heuristic_result(state, "Grafo sin veredicto; ")

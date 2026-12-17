@@ -30,7 +30,8 @@ def _verdict(ok: bool, outputs: dict, expectations: dict) -> Feedback:
 
 def _matches(outputs: dict, expectations: dict) -> bool:
     return (outputs.get("severity"), outputs.get("recommended_team")) == (
-        expectations["severity"], expectations["recommended_team"],
+        expectations["severity"],
+        expectations["recommended_team"],
     )
 
 

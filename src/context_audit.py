@@ -38,7 +38,9 @@ def count_tokens(text: str, encoding_name: str = "o200k_base") -> Tuple[int, str
             enc = tiktoken.get_encoding(encoding_name)
             return len(enc.encode(text)), f"tiktoken ({encoding_name})"
         except Exception as exc:
-            print(f"tiktoken no disponible ({type(exc).__name__}): se usa el estimador local.", file=sys.stderr)
+            print(
+                f"tiktoken no disponible ({type(exc).__name__}): se usa el estimador local.", file=sys.stderr
+            )
 
     # Respaldo BPE local en caso de ejecutar fuera del entorno virtual de `uv`
     chunks = re.findall(r"[A-Za-z_]+|\d+|\s+|[^\w\s]", text)
@@ -106,13 +108,10 @@ def collect_lsp_semantic_context(target_symbol: str) -> str:
             # 1. textDocument/definition del símbolo objetivo o funciones auxiliares directas
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 if node.name == target_symbol or (
-                    target_symbol == "evaluate_sla_status"
-                    and node.name == "get_sla_rule_for_severity"
+                    target_symbol == "evaluate_sla_status" and node.name == "get_sla_rule_for_severity"
                 ):
                     segment = ast.get_source_segment(source, node)
-                    definitions.append(
-                        f"# [LSP textDocument/definition] {rel_path}:{node.lineno}\n{segment}"
-                    )
+                    definitions.append(f"# [LSP textDocument/definition] {rel_path}:{node.lineno}\n{segment}")
                 elif node.name in related_types:
                     segment = ast.get_source_segment(source, node)
                     type_signatures.append(
@@ -138,15 +137,11 @@ def collect_lsp_semantic_context(target_symbol: str) -> str:
                 if func_name == target_symbol and hasattr(node, "lineno"):
                     start = max(0, node.lineno - 2)
                     end = min(len(source_lines), (node.end_lineno or node.lineno) + 1)
-                    snippet = "\n".join(
-                        f"  L{idx + 1}: {source_lines[idx]}" for idx in range(start, end)
-                    )
-                    references.append(
-                        f"# [LSP textDocument/references] {rel_path}:{node.lineno}\n{snippet}"
-                    )
+                    snippet = "\n".join(f"  L{idx + 1}: {source_lines[idx]}" for idx in range(start, end))
+                    references.append(f"# [LSP textDocument/references] {rel_path}:{node.lineno}\n{snippet}")
 
     sections = [
-        f"<lsp_context symbol=\"{target_symbol}\">",
+        f'<lsp_context symbol="{target_symbol}">',
         "  <!-- 1. Definiciones de Tipos y Políticas (LSP Hover / Type Definition) -->",
         "\n\n".join(type_signatures),
         "\n  <!-- 2. Definición Exacta del Símbolo (LSP GoToDefinition) -->",
@@ -212,9 +207,7 @@ def run_format_comparison() -> None:
 
     csv_lines = ["id|reporter|created_at|raw_text"]
     for item in records:
-        csv_lines.append(
-            f"{item['id']}|{item['reporter']}|{item['created_at']}|{item['raw_text']}"
-        )
+        csv_lines.append(f"{item['id']}|{item['reporter']}|{item['created_at']}|{item['raw_text']}")
     csv_text = "\n".join(csv_lines)
 
     formats = [

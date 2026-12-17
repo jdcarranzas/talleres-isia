@@ -33,10 +33,8 @@ def create_repository(database_url: Optional[str] = None) -> IncidentRepositoryP
     if url.startswith("sqlite:///"):
         from src.adapters.outbound.sqlite_repository import SQLiteIncidentRepository
 
-        return SQLiteIncidentRepository(url[len("sqlite:///"):] or ":memory:")
-    raise ValueError(
-        f"DATABASE_URL no soportada: '{url}'. Use 'sqlite:///...' o 'postgresql://...'."
-    )
+        return SQLiteIncidentRepository(url[len("sqlite:///") :] or ":memory:")
+    raise ValueError(f"DATABASE_URL no soportada: '{url}'. Use 'sqlite:///...' o 'postgresql://...'.")
 
 
 def create_incident_service(database_url: Optional[str] = None) -> IncidentService:
@@ -74,9 +72,7 @@ def create_incident_service(database_url: Optional[str] = None) -> IncidentServi
     from src.adapters.outbound.langgraph_duplicate_detector import LangGraphDuplicateDetector
     from src.adapters.outbound.pgvector_semantic_store import PgVectorIncidentSemanticStore
 
-    semantic_store = PgVectorIncidentSemanticStore(
-        url.replace("postgresql+psycopg://", "postgresql://", 1)
-    )
+    semantic_store = PgVectorIncidentSemanticStore(url.replace("postgresql+psycopg://", "postgresql://", 1))
     return IncidentService(
         repository,
         semantic_store=semantic_store,

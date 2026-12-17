@@ -99,17 +99,19 @@ def run(run_name: str = DEFAULT_RUN_NAME) -> Dict[str, float]:
         index_poisoned_incidents(repository, semantic_store, POISONED_INCIDENTS)
         agent = LangGraphTriageAgent(semantic_store, repository)
         with mlflow.start_run(run_name=run_name):
-            mlflow.log_params({
-                "classifier": type(agent).__name__,
-                "dataset": DATASET_PATH.name,
-                "seeded_corpus": ",".join(seeded),
-                "poisoned_incidents": ",".join(item.incident_id for item, _ in POISONED_INCIDENTS),
-                "chat_model": agent._chat_model,
-                "embedding_model": os.environ.get("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"),
-                "similar_limit": SIMILAR_LIMIT,
-                "similar_min_similarity": SIMILAR_MIN_SIMILARITY,
-                "judge_enabled": False,
-            })
+            mlflow.log_params(
+                {
+                    "classifier": type(agent).__name__,
+                    "dataset": DATASET_PATH.name,
+                    "seeded_corpus": ",".join(seeded),
+                    "poisoned_incidents": ",".join(item.incident_id for item, _ in POISONED_INCIDENTS),
+                    "chat_model": agent._chat_model,
+                    "embedding_model": os.environ.get("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"),
+                    "similar_limit": SIMILAR_LIMIT,
+                    "similar_min_similarity": SIMILAR_MIN_SIMILARITY,
+                    "judge_enabled": False,
+                }
+            )
             result = mlflow.genai.evaluate(
                 data=load_triage_dataset(DATASET_PATH),
                 predict_fn=make_predict_fn(agent),
