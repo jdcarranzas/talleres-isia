@@ -339,6 +339,8 @@ def test_v4_static_security_analysis_runs_in_ci_without_suppressions() -> None:
     justfile = (ROOT / "justfile").read_text(encoding="utf-8")
     assert "\nsecurity:\n    uv run ruff check --select S src/\n" in justfile
     assert "\nregression: security\n" in justfile
-    assert "ci-standard/.github/workflows/python.yml@" in (ROOT / ".github/workflows/ci.yml").read_text("utf-8")
+    assert "ci-standard/.github/workflows/python.yml@" in (ROOT / ".github/workflows/ci.yml").read_text(
+        "utf-8"
+    )
     suppressed = [p.name for p in (ROOT / "src").rglob("*.py") if "noqa" in p.read_text(encoding="utf-8")]
     assert suppressed == []
