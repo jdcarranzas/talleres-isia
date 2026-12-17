@@ -3,7 +3,7 @@
   "agent_model": "gemini-3.5-flash-lite",
   "judge_v1_model": "gemini-3.8-flash",
   "human_rubric_version": "v2",
-  "note": "human_verdict aplica la rúbrica vigente (v2); human_verdict_v1 conserva la auditoría con la rúbrica v1 (ver EVALS_LOG.md, sección 2).",
+  "note": "human_verdict aplica la rúbrica vigente (v2); human_verdict_v1 conserva la auditoría con la rúbrica v1 (ver docs/bitacoras/EVALS_LOG.md, sección 2).",
   "cases": [
     {
       "case_id": "TRIAGE-01",

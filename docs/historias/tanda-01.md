@@ -17,15 +17,15 @@ van a `estandar` (D2).
 ## IO-01 · Higiene del repo y README en inglés
 
 **Criterios de aceptación**
-- [ ] `Entrega/`, `Entrega.zip`, `Entrega_taller_2/` y `Entrega_taller_3/` salen del árbol y quedan como assets de un release
+- [x] `Entrega/`, `Entrega.zip`, `Entrega_taller_2/` y `Entrega_taller_3/` salen del árbol y quedan como assets de un release
       `isia-entregas` (con su descripción); el README enlaza el release. No se reescribe el historial.
-- [ ] Bitácoras de la raíz (`EVALS_LOG.md`, `QA_SECURITY_LOG.md`, `SDD_LOG.md`, `TRIAGE_AGENT_LOG.md`, `CONTEXT_LOG_TEMPLATE.md`)
+- [x] Bitácoras de la raíz (`EVALS_LOG.md`, `QA_SECURITY_LOG.md`, `SDD_LOG.md`, `TRIAGE_AGENT_LOG.md`, `CONTEXT_LOG_TEMPLATE.md`)
       pasan a `docs/bitacoras/`; se actualizan los enlaces en README, `AGENTS.md` y docs.
-- [ ] `.gitattributes` con `* text=auto eol=lf` (y binarios marcados): en Windows el clon sale con CRLF y aparece todo modificado
+- [x] `.gitattributes` con `* text=auto eol=lf` (y binarios marcados): en Windows el clon sale con CRLF y aparece todo modificado
       en entornos Linux.
-- [ ] `README.md` en inglés con las secciones del estándar: **What it is · Why · How to run · How it's tested · Project status**;
+- [x] `README.md` en inglés con las secciones del estándar: **What it is · Why · How to run · How it's tested · Project status**;
       el README en español se conserva como `docs/README.es.md`.
-- [ ] Ningún archivo versionado > 5 MB; gitleaks sin hallazgos.
+- [x] Ningún archivo versionado > 5 MB; gitleaks sin hallazgos.
 
 **Depende de:** —
 

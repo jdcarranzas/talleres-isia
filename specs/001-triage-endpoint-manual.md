@@ -40,4 +40,4 @@
 
 `tests/test_spec_001_triage.py` (`test_bdd_s1` … `test_bdd_s4b`).
 
-> Nota de la plenaria: el plan técnico y las tareas de esta iteración se acordaron en la conversación del modo Plan y **no** quedaron versionados; ver la comparación en `SDD_LOG.md` §2.
+> Nota de la plenaria: el plan técnico y las tareas de esta iteración se acordaron en la conversación del modo Plan y **no** quedaron versionados; ver la comparación en `docs/bitacoras/SDD_LOG.md` §2.

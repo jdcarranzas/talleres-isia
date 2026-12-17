@@ -16,7 +16,7 @@ src/
 evals/                 # Evals MLflow 3 fuera del núcleo (ADR-006): datasets/, scorers/, run_{dedup,triage}[_security]_eval.py, seed_corpus.py
 tests/                 # test_spec_00N_*.py, test_week4_*.py y test_week5_*.py: aceptación BDD 1:1 con specs/
 specs/                 # 001 (manual), 002–006 y 007-security-hardening-gates (Spec Kit: spec.md, plan.md, tasks.md)
-docs/                  # ROADMAP.md, constitution.md (borrador manual), adr/ (MADR)
+docs/                  # ROADMAP.md, constitution.md (borrador manual), adr/ (MADR), bitacoras/, historias/, README.es.md
 .specify/              # Spec Kit: memory/constitution.md (oficial), templates, scripts (py)
 .opencode/             # commands/speckit.*.md y skills/{hexagonal-architecture,bdd-acceptance,adr-writer,security-auditor,qa-test-auditor}
 data/sample_incidents.json

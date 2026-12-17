@@ -125,7 +125,7 @@ tests/test_week3_mcp_and_dedup_agent.py::test_mcp_tools_create_incident_and_sear
 
 ### 3.2 Conexión `/mcp` y Respuestas en Conversación Separada de OpenCode
 
-![/mcp en OpenCode con incidentops connected](docs/evidencias/evidencia_mcp_funcionando.png)
+![/mcp en OpenCode con incidentops connected](../evidencias/evidencia_mcp_funcionando.png)
 ```text
 /mcp
 MCPs                                   esc
